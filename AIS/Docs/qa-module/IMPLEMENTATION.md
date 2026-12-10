@@ -31,3 +31,12 @@ Added real At a Glance aggregation from authorized Progress and Coverage cursors
 Oracle NUMBER values are transported as text, CLOBs are materialized, and BLOBs are rejected from general JSON retrieval. The database command now uses the existing dynamic-SQL guard. No tests or builds were executed.
 
 This continuation remains incomplete: source-area partials are not functional retrieval integrations; distinct draft/quality list layouts, complete typed mappings, report/export implementations, separate cluster responder interface, service adapters for missing workflows, complete contract documentation and navigation authorization remain outstanding. Do not activate as a completed module.
+
+## Final continuation — supported read functionality
+Explicit Url.Action-generated URLs now identify all thirteen real read endpoints; JavaScript does not derive routes from NonAction Read. Added separate All/Draft/Quality observation Razor presentations with lifecycle search, draft risk/status summaries and quality review columns, retaining the six-cursor sanitized detail view. Existing BO functionality is unchanged.
+
+Monitoring duplicate buttons removed. The engagement selector is hidden on monitoring/report screens. A searchable employee selector uses the supplied Staff procedure. Progress, Performance and Coverage have explicit column selections; exercise progress indicators and existing exercise drill-downs remain. At a Glance uses aggregate numerators/denominators. Independent QA finding analysis remains dependent on an unsupplied procedure.
+
+Added four authorized reports: Performance, Coverage, Progress, Pending (excludes completed/cancelled; includes overdue days). HTML preview, iText PDF and Excel-compatible HTML .xls export share the same server mapping and filters. Excel output follows the existing IAS HTML export convention; it is not native XLSX. Exports re-query current records; they are not immutable snapshots. Navigation now filters registered menu pages through actual view permission. See PERMISSIONS.md.
+
+No tests/builds were run. No SQL scripts modified or executed. Changes are not production-validated. Remaining application gaps: complete typed selector/monitoring mappings, fully expanded owner-ready contracts for every source/workflow, enhanced diagnostics, complete unsaved-state handling, and actual source/write integrations. These gaps must not be represented as completed.

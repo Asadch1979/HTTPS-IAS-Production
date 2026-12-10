@@ -1,8 +1,11 @@
 @{ ViewData["Title"] = "Quality Assurance"; var screen = ViewData["Screen"] as string; }
-<div class="container-fluid" id="qa-workspace" data-screen="@screen" data-endpoint="@Url.Action("Read", "QualityAssurance")">
+<div class="container-fluid" id="qa-workspace" data-screen="@screen">
+ @foreach(var action in new[]{"Clusters","Periods","Engagements","Staff","Progress","Performance","Coverage","Observations","DraftObservations","QualityObservations","Details","DraftDetails","QualityDetails","Report"}) {
+ <input type="hidden" data-qa-endpoint="@action" value="@Url.Action(action,"QualityAssurance")" />
+ }
  <h2>Quality Assurance — @screen</h2>
  <nav class="nav mb-3" aria-label="Quality Assurance">
- @foreach(var item in new[]{"Dashboard","Assignment","Review","Monitoring","Reports","Compliance"}) {
+ @foreach(var item in (ViewData["QaNavigation"] as System.Collections.Generic.List<string> ?? new System.Collections.Generic.List<string>())) {
  <a class="nav-link" href="@Url.Action(item,"QualityAssurance")">@item</a>
  }
  </nav>
@@ -10,7 +13,7 @@
  <div class="row mb-3">
  <label class="col-md-4">Audit Cluster<select id="qa-cluster" class="form-control"><option value="">Select cluster</option></select></label>
  <label class="col-md-4">Audit Period<select id="qa-period" class="form-control" disabled><option value="">Select period</option></select></label>
- <label class="col-md-4">Audit Engagement<select id="qa-engagement" class="form-control" disabled><option value="">Select engagement</option></select></label>
+ <label class="col-md-4" hidden="@(screen == "Monitoring" || screen == "Reports")">Audit Engagement<select id="qa-engagement" class="form-control" disabled><option value="">Select engagement</option></select></label>
  </div>
  @if(screen == "Dashboard" || screen == "Review") {
  <div class="nav mb-3" aria-label="Review steps">
@@ -19,7 +22,7 @@
  }
  </div>
  }
- @if(screen == "Monitoring" || screen == "Reports" || screen == "Assignment") {
+ @if(screen == "Assignment") {
  <div class="mb-3">
  <button class="btn btn-outline-primary" data-operation="Progress">QA Exercises</button>
  <button class="btn btn-outline-primary" data-operation="Performance">Staff Performance</button>
@@ -44,14 +47,20 @@
  <button class="btn btn-outline-primary" data-monitor="Findings">QA Observations</button>
  <button class="btn btn-outline-primary" data-operation="Coverage">Audit Coverage</button>
  </div>
- <label>QA Officer filter<input id="qa-officer-filter" class="form-control" placeholder="PP Number" /></label>
+ <label>Find QA Officer<input id="qa-officer-search" class="form-control" type="search" placeholder="Search employee name or PP Number" /></label><label>QA Officer<select id="qa-officer-filter" class="form-control"><option value="">All officers</option></select></label>
  <p>Officer filtering applies to exercise/staff rows; coverage remains cluster-and-period based.</p>
+ }
+ @if(screen == "Reports") {
+ <label>Available report<select id="qa-report-code" class="form-control"><option value="Performance">QA Officer-wise Performance</option><option value="Coverage">Audit Cluster-wise QA Coverage</option><option value="Progress">QA Exercise Progress</option><option value="Pending">Pending and Overdue QA Exercises</option></select></label>
+ <button class="btn btn-primary" data-report-format="html">View report</button><button class="btn btn-secondary" data-report-format="pdf">PDF</button><button class="btn btn-secondary" data-report-format="excel">Excel</button>
  }
  <p id="qa-status" role="status" aria-live="polite"></p>
  <div id="qa-results" class="table-responsive"></div>
  @await Html.PartialAsync("_Workflow")
 </div>
 <script src="~/js/quality-assurance.js" asp-append-version="true"></script>
+
+
 
 
 

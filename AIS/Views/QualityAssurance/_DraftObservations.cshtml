@@ -1,0 +1,10 @@
+@model AIS.Models.QualityAssurance.QaObservationList
+@using System.Linq
+<section><h3>Checking of Draft Report</h3><h4>Report Summary</h4><div class="row"><div class="card p-3">Total Observations: @Model.Rows.Count</div>
+@foreach(var risk in Model.Rows.GroupBy(row=>row.Risk??"Risk unavailable")){<div class="card p-3">@risk.Key: @risk.Count()</div>}
+@foreach(var state in Model.Rows.GroupBy(row=>row.Status??"Status unavailable")){<div class="card p-3">@state.Key: @state.Count()</div>}
+</div><p>Earlier-stage observations remain visible. Settlement is represented by the recorded lifecycle status.</p>
+<label>Filter status, risk or para<input class="form-control" data-observation-search type="search" /></label>
+<table class="table table-bordered table-striped"><thead><tr><th>Memo</th><th>Draft Para</th><th>Final Para</th><th>Risk Category</th><th>Observation / Settlement Status</th><th>Responses and Recommendations</th></tr></thead><tbody>
+@foreach(var row in Model.Rows){<tr><td>@row.Memo</td><td>@(row.DraftPara??"Not recorded")</td><td>@(row.FinalPara??"Not recorded")</td><td>@row.Risk</td><td>@row.Status</td><td><button class="btn btn-link" data-observation-id="@row.Id">Review auditee response and auditor recommendation</button></td></tr>}
+</tbody></table></section>

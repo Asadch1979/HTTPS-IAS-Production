@@ -1,0 +1,6 @@
+@model AIS.Models.QualityAssurance.QaObservationList
+<section><h3>Quality Assurance of Audit Para</h3><p>Original quality review records are separate from independent QA findings. Pre-concluding progress is not supplied by the list contract.</p>
+<label>Filter final para, status or risk<input class="form-control" data-observation-search type="search" /></label>
+<table class="table table-hover table-bordered table-striped"><thead><tr><th>Final Para No.</th><th>Memo / Draft Para</th><th>Risk Category</th><th>Observation Status</th><th>Pre-Concluding Position</th><th>Quality Review</th></tr></thead><tbody>
+@foreach(var row in Model.Rows){<tr><td>@(row.FinalPara??"Not recorded")</td><td>@row.Memo / @row.DraftPara</td><td>@row.Risk</td><td>@row.Status</td><td>Unavailable in list; review recorded details</td><td><button class="btn btn-link" data-observation-id="@row.Id">Head comments, gist and final recommendations</button></td></tr>}
+</tbody></table></section>

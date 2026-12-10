@@ -1,0 +1,6 @@
+@model AIS.Models.QualityAssurance.QaObservationList
+<section><h3>All Audit Observations</h3><p>@Model.Rows.Count observations across all returned lifecycle stages.</p>
+<label>Filter lifecycle or memo<input class="form-control" data-observation-search type="search" /></label>
+<table class="table table-striped"><thead><tr><th>Memo</th><th>Lifecycle Status</th><th>Risk</th><th>Amount</th><th>Instances</th><th>Review</th></tr></thead><tbody>
+@foreach(var row in Model.Rows){<tr><td>@row.Memo</td><td>@row.Status</td><td>@row.Risk</td><td>@row.Amount</td><td>@row.Instances</td><td><button class="btn btn-link" data-observation-id="@row.Id">Details</button></td></tr>}
+</tbody></table></section>
