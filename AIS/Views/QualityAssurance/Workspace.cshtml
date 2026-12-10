@@ -1,0 +1,33 @@
+@{ ViewData["Title"] = "Quality Assurance"; var screen = ViewData["Screen"] as string; }
+<div class="container-fluid" id="qa-workspace" data-endpoint="@Url.Action("Read", "QualityAssurance")">
+ <h2>Quality Assurance — @screen</h2>
+ <nav class="nav mb-3" aria-label="Quality Assurance">
+ @foreach(var item in new[]{"Dashboard","Assignment","Review","Monitoring","Reports","Compliance"}) {
+ <a class="nav-link" href="@Url.Action(item,"QualityAssurance")">@item</a>
+ }
+ </nav>
+ <p class="alert alert-info">Original audit records are read-only. Independent QA recording and supervisory decisions are pending database integration.</p>
+ <div class="row mb-3">
+ <label class="col-md-4">Audit Cluster<select id="qa-cluster" class="form-control"><option value="">Select cluster</option></select></label>
+ <label class="col-md-4">Audit Period<select id="qa-period" class="form-control" disabled><option value="">Select period</option></select></label>
+ <label class="col-md-4">Audit Engagement<select id="qa-engagement" class="form-control" disabled><option value="">Select engagement</option></select></label>
+ </div>
+ @if(screen == "Dashboard" || screen == "Review") {
+ <div class="nav mb-3" aria-label="Review steps">
+ @foreach(var step in new[]{"Sampling","Exception Reports","Working Papers","Observations","Risk Register","Final Report"}) {
+ <button type="button" class="btn btn-outline-primary m-1" data-step="@step">@step</button>
+ }
+ </div>
+ }
+ @if(screen == "Monitoring" || screen == "Reports" || screen == "Assignment") {
+ <div class="mb-3">
+ <button class="btn btn-outline-primary" data-operation="Progress">QA Exercises</button>
+ <button class="btn btn-outline-primary" data-operation="Performance">Staff Performance</button>
+ <button class="btn btn-outline-primary" data-operation="Coverage">Audit Coverage</button>
+ <button class="btn btn-outline-primary" data-operation="Staff">Eligible QA Officers</button>
+ </div>
+ }
+ <p id="qa-status" role="status" aria-live="polite"></p>
+ <div id="qa-results" class="table-responsive"></div>
+</div>
+<script src="~/js/quality-assurance.js" asp-append-version="true"></script>
