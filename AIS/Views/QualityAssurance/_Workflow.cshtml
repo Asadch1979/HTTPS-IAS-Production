@@ -51,16 +51,6 @@
 <p>Workflow actions and history are pending database integration.</p>
 </div></section>
 }
-@if(screen == "Reports") {
-<section class="card my-3"><div class="card-body"><h3>QA Reports</h3>
-<label>Report<select class="form-control">
-@foreach(var report in new[]{"Individual QA Exercise","QA Observation","Audit Cluster-wise QA","QA Officer-wise Performance","Pending and Overdue QA Exercises","Review Step-wise QA Deficiencies","Recurring QA Deficiencies","Consolidated Quality Assurance","QA Compliance Status","Outstanding QA Observations"}) { <option>@report</option> }
-</select></label>
-<label class="d-block">Assignment / completion from<input type="date" class="form-control" /></label><label class="d-block">To<input type="date" class="form-control" /></label>
-<p>These dates are distinct from the original audit period. Report-specific retrieval and export contracts are pending.</p>
-<button disabled class="btn btn-primary">Generate report</button> <button disabled class="btn btn-secondary">PDF</button> <button disabled class="btn btn-secondary">Excel</button>
-</div></section>
-}
 @if(screen == "Compliance") {
 <section class="card my-3"><div class="card-body"><h3>QA Compliance Monitoring</h3>
 <p>Finalized independent QA observations only. This workflow does not settle operational audit paras.</p>
@@ -71,3 +61,4 @@
 <p>Observation retrieval, aging, overdue dates, response history and independent verification are pending database integration. Audit Cluster responder access requires its own authorized contract.</p>
 </div></section>
 }
+

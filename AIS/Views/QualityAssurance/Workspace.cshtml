@@ -51,14 +51,16 @@
  <p>Officer filtering applies to exercise/staff rows; coverage remains cluster-and-period based.</p>
  }
  @if(screen == "Reports") {
- <label>Available report<select id="qa-report-code" class="form-control"><option value="Performance">QA Officer-wise Performance</option><option value="Coverage">Audit Cluster-wise QA Coverage</option><option value="Progress">QA Exercise Progress</option><option value="Pending">Pending and Overdue QA Exercises</option></select></label>
+<label>Find QA Officer<input id="qa-officer-search" class="form-control" type="search" placeholder="Search employee name or PP Number" /></label><label>QA Officer<select id="qa-officer-filter" class="form-control"><option value="">All officers</option></select></label>
+  <label>Available report<select id="qa-report-code" class="form-control"><option value="Performance">QA Officer-wise Performance</option><option value="Coverage">Audit Cluster-wise QA Coverage</option><option value="Progress">QA Exercise Progress</option><option value="Pending">Pending and Overdue QA Exercises</option></select></label>
  <button class="btn btn-primary" data-report-format="html">View report</button><button class="btn btn-secondary" data-report-format="pdf">PDF</button><button class="btn btn-secondary" data-report-format="excel">Excel</button>
  }
  <p id="qa-status" role="status" aria-live="polite"></p>
  <div id="qa-results" class="table-responsive"></div>
- @await Html.PartialAsync("_Workflow")
+ @if(screen != "Reports" && screen != "Monitoring") { <div data-qa-draft>@await Html.PartialAsync("_Workflow")</div> }
 </div>
 <script src="~/js/quality-assurance.js" asp-append-version="true"></script>
+
 
 
 

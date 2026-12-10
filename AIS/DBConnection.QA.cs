@@ -22,6 +22,7 @@ namespace AIS.Controllers
                 {"Details", "P_GET_OBSERVATION_DETAILS"}
             };
             if (!procedures.TryGetValue(operation, out var procedure)) throw new ArgumentException("Unknown QA operation.");
+            try {
             using var connection = DatabaseConnection();
             using var command = connection.CreateCommand();
             command.BindByName = true;
@@ -66,7 +67,15 @@ namespace AIS.Controllers
                 if (index < cursors.Length - 1 && !reader.NextResult()) throw new InvalidOperationException("Incomplete QA cursor contract.");
             }
             return result;
+            }
+            catch (OracleException exception)
+            {
+                // Global SystemErrorNotificationMiddleware records safe technical context and trace.
+                // Do not attach Oracle arguments or the raw exception: these may contain session data.
+                throw new InvalidOperationException($"DBConnection.ReadQa PKG_QA.{procedure} failed; Oracle code={exception.Number}; cluster={cluster}; period={period}; engagement={engagement}; observation={observation}. Identity/session arguments omitted. Verify package deployment, cursor contract and authorized scope.");
+            }
         }
     }
 }
+
 
