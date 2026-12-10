@@ -15,15 +15,19 @@ namespace AIS.Controllers {
   public IActionResult Reports()=>Screen("Reports");
   public IActionResult Compliance()=>Screen("Compliance");
   [HttpGet]
-  public IActionResult Read(string operation,long? cluster,long? period,long? engagement,long? observation) {
+  public IActionResult Read(string operation,long? cluster,long? period,long? engagement,long? observation, string observationTab = null) {
    if(!Allowed() || !session.TryGetUser(out var user) || !permissions.HasApiPermissionForPath(user,Request.Method,Request.PathBase.Value,Request.Path.Value)) return Forbid();
    if(operation != "Clusters" && operation != "Periods" && operation != "Engagements" && operation != "Staff" && operation != "Progress" && operation != "Performance" && operation != "Coverage" && operation != "Observations" && operation != "Details") return BadRequest();
    if((operation=="Periods" || operation=="Engagements") && !(cluster>0)) return BadRequest();
    if(operation=="Engagements" && !(period>0)) return BadRequest();
    if((operation=="Observations" || operation=="Details") && !(engagement>0)) return BadRequest();
    if(operation=="Details" && !(observation>0)) return BadRequest();
+   if(observationTab != null && observationTab != "All" && observationTab != "Draft" && observationTab != "Quality") return BadRequest();
+   if(observationTab == "Draft" && !permissions.HasViewPermission(user,417)) return Forbid();
+   if(observationTab == "Quality" && !permissions.HasViewPermission(user,418)) return Forbid();
    Response.Headers["Cache-Control"]="no-store";
    return Json(db.ReadQa(user,operation,cluster,period,engagement,observation));
   }
  }
 }
+

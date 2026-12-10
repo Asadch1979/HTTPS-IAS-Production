@@ -22,3 +22,17 @@ Additional read contracts needed for sampling, exceptions, legacy/V2 working pap
 Extend supplied selector output with audit nature/team lead if available. Add step history, QA finding analysis, severity KPIs, recurring deficiencies and historical reviewer attribution; missing figures must remain unavailable. Supplied reads lack pagination, officer filters and stable child-record ordering; owner must define these before large-scale use. Define report reconciliation output and export snapshot consistency.
 
 Permission configuration: allocate new page IDs for six /QualityAssurance screen routes; resolve real role/group mappings. Register GET /QualityAssurance/Read with existing API permission framework and explicit page association. Supervisor-only pages: Assignment, Review, Monitoring; Reports by approved role. Compliance responder access requires a separate authorized contract because supplied package requires QA entity. Preserve 417/418; future read-only tabs must check their respective page grants. Do not remove BO navigation until replacement and registrations are available. No SQL registration scripts are supplied.
+
+## Application registration and activation notes
+The Read endpoint uses operation plus optional observationTab (All, Draft, Quality). Draft requires page 417, Quality requires page 418 in addition to the QA page and API grant. No page ID is allocated by application code. The existing FAD paths remain registered and operational until a separately approved cutover. All new routes must fail closed when unregistered; do not exempt them in PageIdPathHelper. API requests supply X-Requested-With and Accept application/json to use existing AJAX page-resolution behavior. Verify configured route/page associations before activation.
+
+No source write endpoint is reachable from the QA workspace. Operational mutation APIs still need an explicit role/entity authorization audit before enabling any broader operational API grants; this implementation does not grant such permissions.
+
+Read contract additions must include:
+- Sampling: sample ID/type, population/coverage measures, examined state, examiner/remarks, unexamined reason, transaction/document references, linked OBS_ID; distinct paged detail cursors for documents and transactions.
+- Exceptions: exception/report ID, loan/account reference, exposure, examination/disposal state, remarks, linked OBS_ID; scoped transaction details.
+- Working papers: ID, legacy/V2 discriminator, paper type, examination items/results, remarks, conclusions and evidence IDs; source-specific detail authorization.
+- Risk assessment: engagement and assessment IDs, category/risk/control, assessment result, coverage and linked OBS_ID. Never substitute global taxonomy for engagement evidence.
+- Final report: section code/title/text, snapshot rows, annexure IDs, final para and source OBS_ID reconciliation, immutable report/version ID for authorized PDF download. No generate/finalize/issue side effects.
+
+Each requires trusted identity and session, ENG_ID, optional source ID, offset/limit, total count and explicit nullable values. Owner approval of exact names/types and column ordering is required before adapters are enabled. Preserve multiple child records and stable source keys.

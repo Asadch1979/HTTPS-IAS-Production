@@ -1,35 +1,39 @@
 (() => {
  'use strict';
- const root=document.getElementById('qa-workspace'); if(!root) return;
- const cluster=document.getElementById('qa-cluster'), period=document.getElementById('qa-period'), engagement=document.getElementById('qa-engagement'), status=document.getElementById('qa-status'), results=document.getElementById('qa-results');
- let generation=0;
- function reset(select,label) { select.replaceChildren(new Option(label,'')); select.disabled=true; }
- async function read(operation, extra={}) {
+ const root=document.getElementById('qa-workspace'); if(!root)return;
+ const el=id=>document.getElementById('qa-'+id), cluster=el('cluster'), period=el('period'), engagement=el('engagement'), status=el('status'), results=el('results');
+ let epoch=0, request=0, tab='All', engagementRows=[], exerciseRows=[];
+ const labels={IO_DETAILS:'Original observation',IO_AUDITEE_RESPONSE:'Auditee responses',IO_AUDITOR_RECOM:'Auditor recommendations',IO_HEAD_RECOM:'Head Audit comments',IO_QA_RECOM:'Existing quality review recommendations',IO_QA_GIST:'Existing quality review gist',IO_CURSOR:'Records'};
+ function reset(select,label){if(!select)return;select.replaceChildren(new Option(label,''));select.disabled=true;}
+ function invalidate(){epoch++;request++;results.replaceChildren();status.textContent='';el('engagement-details').replaceChildren();el('exercise-details')?.replaceChildren();reset(el('exercise'),'Select an engagement first');el('observation-tabs').hidden=true;if(el('source'))el('source').value='Engagement-level';}
+ async function read(operation,extra={}){
   const query=new URLSearchParams({operation,...extra});
-  if(cluster.value) query.set('cluster',cluster.value);
-  if(period.value) query.set('period',period.value);
-  if(engagement.value) query.set('engagement',engagement.value);
-  const response=await fetch(root.dataset.endpoint+'?'+query,{credentials:'same-origin',headers:{Accept:'application/json'}});
-  if(!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw new Error('QA information could not be retrieved. Access or database configuration may be unavailable.');
+  if(cluster.value)query.set('cluster',cluster.value);if(period.value)query.set('period',period.value);if(engagement.value)query.set('engagement',engagement.value);
+  if(operation==='Observations'||operation==='Details')query.set('observationTab',tab);
+  const response=await fetch(root.dataset.endpoint+'?'+query,{credentials:'same-origin',headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}});
+  if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))throw new Error(response.status===403?'You do not have permission for this information.':'QA information is unavailable. Please contact support if the problem continues.');
   return response.json();
  }
- async function options(operation,select,key,label,version) {
-  try { const data=await read(operation); if(version!==generation)return;
-   (data.IO_CURSOR||[]).forEach(row=>select.add(new Option(row[label],row[key]))); select.disabled=false; status.textContent='';
-  } catch(error) { if(version===generation)status.textContent=error.message; }
+ async function options(operation,select,key,label){const version=epoch;try{const data=await read(operation);if(version!==epoch)return;const rows=data.IO_CURSOR||[];rows.forEach(row=>select.add(new Option(row[label],row[key])));select.disabled=false;if(operation==='Engagements')engagementRows=rows;}catch(error){if(version===epoch)status.textContent=error.message;}}
+ function table(rows,title,target=results){
+  const section=document.createElement('section');target.append(section);const heading=document.createElement('h4');heading.textContent=title;section.append(heading);
+  if(!rows.length){const empty=document.createElement('p');empty.textContent='Not available or not recorded.';section.append(empty);return;}
+  const search=document.createElement('input');search.type='search';search.className='form-control mb-2';search.placeholder='Search these records';search.setAttribute('aria-label','Search '+title);section.append(search);
+  const grid=document.createElement('table');grid.className='table table-striped';section.append(grid);const keys=Object.keys(rows[0]);const head=grid.createTHead().insertRow();keys.forEach(key=>{const th=document.createElement('th');th.textContent=key.replaceAll('_',' ');head.append(th);});const body=grid.createTBody();
+  const previous=document.createElement('button'),next=document.createElement('button'),count=document.createElement('span');previous.textContent='Previous';next.textContent='Next';previous.className=next.className='btn btn-outline-secondary m-1';section.append(previous,count,next);let page=0;
+  function draw(){const term=search.value.toLowerCase(),filtered=rows.filter(row=>Object.values(row).some(value=>String(value??'').toLowerCase().includes(term)));const pages=Math.max(1,Math.ceil(filtered.length/25));page=Math.min(page,pages-1);body.replaceChildren();filtered.slice(page*25,page*25+25).forEach(row=>{const tr=body.insertRow();keys.forEach(key=>{const cell=tr.insertCell();cell.textContent=row[key]==null?'Not available':String(row[key]);if(key==='OBS_ID'){const button=document.createElement('button');button.className='btn btn-link';button.textContent='View details';button.onclick=()=>{if(el('source'))el('source').value='Original audit observation '+row[key];load('Details',{observation:row[key]});};cell.append(button);}if(key==='QA_ID'){const link=document.createElement('a');link.className='btn btn-link';link.textContent='Review exercise';const url=new URL('Review',location.href);url.search=new URLSearchParams({cluster:row.AUDIT_CLUSTER_ID||cluster.value,period:row.PERIOD_ID||period.value,engagement:row.ENG_ID,qa:row.QA_ID}).toString();link.href=url.href;cell.append(link);}});});count.textContent=` ${filtered.length} records · Page ${page+1} of ${pages} `;previous.disabled=page===0;next.disabled=page===pages-1;}
+  search.oninput=()=>{page=0;draw();};previous.onclick=()=>{page--;draw();};next.onclick=()=>{page++;draw();};draw();
  }
- function table(rows,title) {
-  const heading=document.createElement('h4'); heading.textContent=title; results.append(heading);
-  if(!rows.length) { const empty=document.createElement('p'); empty.textContent='Not available or not recorded.'; results.append(empty); return; }
-  const table=document.createElement('table'); table.className='table table-striped'; const head=table.createTHead().insertRow();
-  Object.keys(rows[0]).forEach(key=>{const th=document.createElement('th');th.textContent=key.replaceAll('_',' ');head.append(th);});
-  const body=table.createTBody(); rows.forEach(row=>{const tr=body.insertRow();Object.entries(row).forEach(([key,value])=>{const cell=tr.insertCell();cell.textContent=value==null?'Not available':String(value);if(key==='OBS_ID'){const button=document.createElement('button');button.className='btn btn-link';button.textContent='Details';button.onclick=()=>load('Details',{observation:value});cell.append(button);}});}); results.append(table);
- }
- async function load(operation,extra={}) { const version=++generation;results.replaceChildren();status.textContent='Loading…';try {const data=await read(operation,extra);if(version!==generation)return;Object.entries(data).forEach(([name,rows])=>table(rows,name));status.textContent='Original audit data / authorized QA summaries';}catch(error){if(version===generation)status.textContent=error.message;} }
- cluster.onchange=()=>{const version=++generation;reset(period,'Select period');reset(engagement,'Select engagement');results.replaceChildren();if(cluster.value)options('Periods',period,'PERIOD_ID','AUDIT_PERIOD',version);};
- period.onchange=()=>{const version=++generation;reset(engagement,'Select engagement');results.replaceChildren();if(period.value)options('Engagements',engagement,'ENG_ID','DISPLAY_TEXT',version);};
- engagement.onchange=()=>{generation++;results.replaceChildren();status.textContent=engagement.value?'Select a review step.':'Select an engagement.';};
- root.querySelectorAll('[data-step]').forEach(button=>button.onclick=()=>{generation++;results.replaceChildren();if(!engagement.value){status.textContent='Select an engagement first.';return;}if(button.dataset.step==='Observations')load('Observations');else status.textContent=button.dataset.step+': dedicated authorized retrieval is pending database integration.';});
- root.querySelectorAll('[data-operation]').forEach(button=>button.onclick=()=>load(button.dataset.operation));
- options('Clusters',cluster,'AUDIT_CLUSTER_ID','AUDIT_CLUSTER',generation);
+ async function load(operation,extra={}){const version=epoch,id=++request;results.replaceChildren();status.textContent='Loading…';try{const data=await read(operation,extra);if(version!==epoch||id!==request)return;Object.entries(data).forEach(([name,rows])=>{const officer=el('officer-filter')?.value.trim();if(officer&&(operation==='Progress'||operation==='Performance'))rows=rows.filter(row=>String(row.ASSIGNED_TO_PPNO??row.PPNO)===officer);table(rows,labels[name]||name);});status.textContent='Authorized records. Missing information is shown as unavailable.';}catch(error){if(version===epoch&&id===request)status.textContent=error.message;}}
+ async function selected(){invalidate();if(!engagement.value)return;const row=engagementRows.find(item=>String(item.ENG_ID)===engagement.value);if(row)table([row],'Selected audit engagement',el('engagement-details'));const version=epoch;try{const data=await read('Progress');if(version!==epoch)return;exerciseRows=(data.IO_CURSOR||[]).filter(item=>String(item.ENG_ID)===engagement.value);const select=el('exercise');reset(select,'Browse original records without an exercise');exerciseRows.forEach(item=>select.add(new Option('QA '+item.QA_ID+' — '+(item.EXERCISE_STATUS??'Status unavailable'),item.QA_ID)));select.disabled=false;status.textContent=exerciseRows.length?'Select a QA exercise or browse original audit records.':'No accessible QA exercise. Original audit browsing remains available.';}catch(error){if(version===epoch)status.textContent=error.message;}}
+ cluster.onchange=async()=>{invalidate();reset(period,'Select period');reset(engagement,'Select engagement');if(cluster.value)await options('Periods',period,'PERIOD_ID','AUDIT_PERIOD');};
+ period.onchange=async()=>{invalidate();reset(engagement,'Select engagement');if(period.value)await options('Engagements',engagement,'ENG_ID','DISPLAY_TEXT');};engagement.onchange=selected;
+ if(el('exercise'))el('exercise').onchange=()=>{el('exercise-details').replaceChildren();const row=exerciseRows.find(item=>String(item.QA_ID)===el('exercise').value);if(row)table([row],'Selected QA exercise',el('exercise-details'));};
+ root.querySelectorAll('[data-step]').forEach(button=>button.onclick=()=>{request++;results.replaceChildren();el('observation-tabs').hidden=true;if(!engagement.value){status.textContent='Select an engagement first.';return;}if(el('active-step'))el('active-step').textContent=button.dataset.step+' — review progress unavailable until detail integration.';if(el('source'))el('source').value=button.dataset.step+' / engagement '+engagement.value;if(button.dataset.step==='Observations'){el('observation-tabs').hidden=false;tab='All';load('Observations');}else status.textContent=button.dataset.step+': authorized engagement-specific retrieval is pending database integration. Original operational controls are not available here.';});
+ root.querySelectorAll('[data-observation-tab]').forEach(button=>button.onclick=()=>{tab=button.dataset.observationTab;load('Observations');});root.querySelectorAll('[data-operation]').forEach(button=>button.onclick=()=>load(button.dataset.operation));
+ root.querySelectorAll('[data-monitor]').forEach(button=>button.onclick=()=>{request++;results.replaceChildren();status.textContent=button.dataset.monitor==='Findings'?'Independent QA observation analysis and recurring deficiency retrieval are pending integration.':'Summary KPIs and severity breakdown are pending integration. Use the exercise, staff and coverage tabs for supplied database metrics; missing indicators are not zero.';});
+ if(el('load-officers'))el('load-officers').onclick=()=>{reset(el('officer'),'Select officer');options('Staff',el('officer'),'PPNO','EMPLOYEE_NAME');};
+ async function initialize(){await options('Clusters',cluster,'AUDIT_CLUSTER_ID','AUDIT_CLUSTER');const query=new URLSearchParams(location.search);if(query.get('cluster')){cluster.value=query.get('cluster');if(cluster.value){await cluster.onchange();period.value=query.get('period')||'';if(period.value){await period.onchange();engagement.value=query.get('engagement')||'';if(engagement.value){await selected();if(query.get('qa')){el('exercise').value=query.get('qa');el('exercise').onchange();}}}}}
+ initialize();
 })();
+

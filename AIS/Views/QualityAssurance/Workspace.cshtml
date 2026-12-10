@@ -1,5 +1,5 @@
 @{ ViewData["Title"] = "Quality Assurance"; var screen = ViewData["Screen"] as string; }
-<div class="container-fluid" id="qa-workspace" data-endpoint="@Url.Action("Read", "QualityAssurance")">
+<div class="container-fluid" id="qa-workspace" data-screen="@screen" data-endpoint="@Url.Action("Read", "QualityAssurance")">
  <h2>Quality Assurance — @screen</h2>
  <nav class="nav mb-3" aria-label="Quality Assurance">
  @foreach(var item in new[]{"Dashboard","Assignment","Review","Monitoring","Reports","Compliance"}) {
@@ -27,7 +27,27 @@
  <button class="btn btn-outline-primary" data-operation="Staff">Eligible QA Officers</button>
  </div>
  }
+ <div id="qa-engagement-details" class="my-3"></div>
+ <div id="qa-observation-tabs" hidden class="mb-3">
+ <button class="btn btn-outline-primary" data-observation-tab="All">All Audit Observations</button>
+ <button class="btn btn-outline-primary" data-observation-tab="Draft">Checking of Draft Report — 417</button>
+ <button class="btn btn-outline-primary" data-observation-tab="Quality">Checking of Quality Review — 418</button>
+ </div>
+ @if(screen == "Monitoring") {
+ <div class="mb-3">
+ <button class="btn btn-outline-primary" data-monitor="Overview">At a Glance</button>
+ <button class="btn btn-outline-primary" data-operation="Performance">QA Staff Performance</button>
+ <button class="btn btn-outline-primary" data-operation="Progress">QA Exercises</button>
+ <button class="btn btn-outline-primary" data-monitor="Findings">QA Observations</button>
+ <button class="btn btn-outline-primary" data-operation="Coverage">Audit Coverage</button>
+ </div>
+ <label>QA Officer filter<input id="qa-officer-filter" class="form-control" placeholder="PP Number" /></label>
+ <p>Officer filtering applies to exercise/staff rows; coverage remains cluster-and-period based.</p>
+ }
  <p id="qa-status" role="status" aria-live="polite"></p>
  <div id="qa-results" class="table-responsive"></div>
+ @await Html.PartialAsync("_Workflow")
 </div>
 <script src="~/js/quality-assurance.js" asp-append-version="true"></script>
+
+
