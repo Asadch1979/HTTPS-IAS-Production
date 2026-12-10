@@ -27,6 +27,9 @@
  <button class="btn btn-outline-primary" data-operation="Staff">Eligible QA Officers</button>
  </div>
  }
+ @foreach(var area in new[]{"Sampling","Exceptions","WorkingPapers","Risk","FinalReport"}) {
+ <template id="qa-template-@area">@await Html.PartialAsync("_"+area)</template>
+ }
  <div id="qa-engagement-details" class="my-3"></div>
  <div id="qa-observation-tabs" hidden class="mb-3">
  <button class="btn btn-outline-primary" data-observation-tab="All">All Audit Observations</button>
@@ -49,5 +52,6 @@
  @await Html.PartialAsync("_Workflow")
 </div>
 <script src="~/js/quality-assurance.js" asp-append-version="true"></script>
+
 
 

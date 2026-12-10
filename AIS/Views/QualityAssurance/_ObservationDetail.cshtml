@@ -1,0 +1,17 @@
+@model AIS.Models.QualityAssurance.QaObservationDetail
+<article class="card"><div class="card-body"><h3>Original Audit Observation</h3>
+@foreach(var observation in Model.Originals) {
+ <h4>@observation.Heading</h4>
+ <dl class="row"><dt class="col-sm-3">Memo / Draft / Final Para</dt><dd class="col-sm-9">@(observation.Memo ?? "Unavailable") / @(observation.DraftPara ?? "Unavailable") / @(observation.FinalPara ?? "Unavailable")</dd>
+ <dt class="col-sm-3">Process / Sub-Process</dt><dd class="col-sm-9">@observation.Process / @observation.SubProcess</dd><dt class="col-sm-3">Checklist</dt><dd class="col-sm-9">@observation.Checklist</dd>
+ <dt class="col-sm-3">Annexure / Risk</dt><dd class="col-sm-9">@observation.Annexure / @observation.Risk</dd><dt class="col-sm-3">Amount / Instances</dt><dd class="col-sm-9">@(observation.Amount ?? "Unavailable") / @(observation.Instances ?? "Unavailable")</dd></dl>
+ <div>@Html.Raw(observation.SanitizedHtml)</div>
+}
+@foreach(var section in new[] { ("Auditee Responses",Model.AuditeeResponses),("Auditor Recommendations",Model.AuditorRecommendations),("Head Audit Comments",Model.HeadComments),("Existing Quality Review Recommendations",Model.QualityRecommendations),("Existing Quality Review Gist",Model.QualityGists) }) {
+ <h4>@section.Item1</h4>
+ if(section.Item2.Count == 0) { <p>Not recorded or unavailable.</p> }
+ foreach(var html in section.Item2) { <div class="border p-2 mb-2">@Html.Raw(html)</div> }
+}
+<p>All returned records are displayed. Their order does not imply which response is latest.</p>
+<h4>Evidence, Responsible Officials and History</h4><p>These records are not included in the supplied observation contract.</p>
+</div></article>

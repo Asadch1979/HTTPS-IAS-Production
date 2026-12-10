@@ -1,0 +1,9 @@
+@model AIS.Models.QualityAssurance.QaSourceReview
+<section class="card my-3" aria-label="@Model.Title"><div class="card-body">
+<h3>@Model.Title</h3>
+<div class="row"><div class="col-md-4"><strong>Review status</strong><p>Not available</p></div><div class="col-md-4"><strong>Actual reviewer</strong><p>Not available</p></div><div class="col-md-4"><strong>Independent QA observations</strong><p>Not available</p></div></div>
+<p class="alert alert-info">Authorized source retrieval is awaiting the database contract. No operational data is substituted.</p>
+<div class="table-responsive"><table class="table"><thead><tr>@foreach(var column in Model.Columns){<th>@column</th>}</tr></thead><tbody><tr><td colspan="@Model.Columns.Length">Source records are not loaded.</td></tr></tbody></table></div>
+@foreach(var section in Model.DetailSections){<details class="border p-2 mb-2"><summary>@section</summary><p>Select an authorized source record when retrieval is available.</p></details>}
+<p>Source references, evidence and linked observations must belong to the selected engagement.</p>
+</div></section>

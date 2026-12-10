@@ -36,3 +36,9 @@ Read contract additions must include:
 - Final report: section code/title/text, snapshot rows, annexure IDs, final para and source OBS_ID reconciliation, immutable report/version ID for authorized PDF download. No generate/finalize/issue side effects.
 
 Each requires trusted identity and session, ENG_ID, optional source ID, offset/limit, total count and explicit nullable values. Owner approval of exact names/types and column ordering is required before adapters are enabled. Preserve multiple child records and stable source keys.
+
+## Endpoint registration revision
+Replace the shared GET /QualityAssurance/Read grant with individual GET paths:
+Clusters, Periods, Engagements (QA browsing); Staff (supervisory assignment/monitoring); Progress (assigned officer or supervisor, enforced in package); Performance and Coverage (monitoring supervisor); Observations and Details (QA browsing); DraftObservations and DraftDetails (page 417); QualityObservations and QualityDetails (page 418). All names are under /QualityAssurance/. Each requires an explicit API path grant and configured current-page association. The common Read implementation is not an MVC action. Draft/Quality actions use server-fixed tab values. Do not grant all paths to role 36 by default.
+
+Observed reusable sources: DBConnection.SM.GetListOfSamples, GetLoanSamples, GetLoanExceptions, GetLoanSamplesDocuments, GetLoanSamplesDocumentData, GetLoanSamplesTransactions, GetExceptionReportData and GetExceptionMonitorDetails. Their operational authorization has not yet been established as suitable for centralized QA. DBConnection.FAD.Assessment.RiskAssessmentRead calls PKG_FAD_RISK_ASSESS.P_READ with p_eng, p_id and p_version plus user, role, entity and group context; access is associated with T_FAD_RISK_ACCESS. A dedicated approved QA contract is required before exposing broader jurisdiction. No operational privilege expansion was made.

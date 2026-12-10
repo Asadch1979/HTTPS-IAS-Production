@@ -20,3 +20,14 @@ Added local search and 25-row rendering pagination, stale response suppression, 
 Added QaInputs models as application input definitions only. They are not bound to enabled mutation routes. No tests/builds, SQL changes or production deployment performed.
 
 Still pending: integration of five original source areas, operational report downloads, actual QA writes/history/evidence, report generation/export, missing KPI/QA finding analysis and compliance retrieval. UI controls for those features are present but unavailable. This implementation must not be represented as a fully operational QA module. Existing shared report pages include operational save/finalize controls and must not be embedded wholesale. Engagement risk assessment exists in DBConnection.FAD.Assessment with context-specific authorization; approval of QA read contracts is required before exposing its data through QA.
+
+## Continuation: typed observation display and endpoint isolation
+Added typed presentation contracts, a six-cursor observation mapper, and a dedicated Razor observation detail with the existing ParaDisplayHtml sanitizer. Multiple child records are retained without implying chronological order. Added source-area partials identifying the actual data and drill-down sections required; these remain presentation-only until authorized source contracts are approved.
+
+The common Read method is now NonAction. Public GET routes are Clusters, Periods, Engagements, Staff, Progress, Performance, Coverage, Observations, DraftObservations, QualityObservations, Details, DraftDetails and QualityDetails. Existing per-path API checks now apply separately. Draft/Quality routes fix their own tab and enforce 417/418; client query parameters cannot change these fixed values. Register each route explicitly; old /Read permission no longer exposes all operations. No page IDs were invented. Menu permission filtering and complete page-to-operation registration still require further application work.
+
+Added real At a Glance aggregation from authorized Progress and Coverage cursors. Coverage uses summed distinct-engagement numerators/denominators at cluster-period grain; no average of percentages, no officer filtering of denominators. Exercise metrics exclude cancellation. Severity remains individually unavailable.
+
+Oracle NUMBER values are transported as text, CLOBs are materialized, and BLOBs are rejected from general JSON retrieval. The database command now uses the existing dynamic-SQL guard. No tests or builds were executed.
+
+This continuation remains incomplete: source-area partials are not functional retrieval integrations; distinct draft/quality list layouts, complete typed mappings, report/export implementations, separate cluster responder interface, service adapters for missing workflows, complete contract documentation and navigation authorization remain outstanding. Do not activate as a completed module.

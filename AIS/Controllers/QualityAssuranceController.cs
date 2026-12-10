@@ -14,7 +14,20 @@ namespace AIS.Controllers {
   public IActionResult Monitoring()=>Screen("Monitoring");
   public IActionResult Reports()=>Screen("Reports");
   public IActionResult Compliance()=>Screen("Compliance");
-  [HttpGet]
+  [HttpGet] public IActionResult Clusters()=>Read("Clusters",null,null,null,null);
+  [HttpGet] public IActionResult Periods(long? cluster)=>Read("Periods",cluster,null,null,null);
+  [HttpGet] public IActionResult Engagements(long? cluster,long? period)=>Read("Engagements",cluster,period,null,null);
+  [HttpGet] public IActionResult Staff()=>Read("Staff",null,null,null,null);
+  [HttpGet] public IActionResult Progress(long? cluster,long? period)=>Read("Progress",cluster,period,null,null);
+  [HttpGet] public IActionResult Performance(long? cluster,long? period)=>Read("Performance",cluster,period,null,null);
+  [HttpGet] public IActionResult Coverage(long? cluster,long? period)=>Read("Coverage",cluster,period,null,null);
+  [HttpGet] public IActionResult Observations(long? engagement)=>Read("Observations",null,null,engagement,null,"All");
+  [HttpGet] public IActionResult DraftObservations(long? engagement)=>Read("Observations",null,null,engagement,null,"Draft");
+  [HttpGet] public IActionResult QualityObservations(long? engagement)=>Read("Observations",null,null,engagement,null,"Quality");
+  [HttpGet] public IActionResult Details(long? engagement,long? observation)=>Read("Details",null,null,engagement,observation,"All");
+  [HttpGet] public IActionResult DraftDetails(long? engagement,long? observation)=>Read("Details",null,null,engagement,observation,"Draft");
+  [HttpGet] public IActionResult QualityDetails(long? engagement,long? observation)=>Read("Details",null,null,engagement,observation,"Quality");
+  [NonAction]
   public IActionResult Read(string operation,long? cluster,long? period,long? engagement,long? observation, string observationTab = null) {
    if(!Allowed() || !session.TryGetUser(out var user) || !permissions.HasApiPermissionForPath(user,Request.Method,Request.PathBase.Value,Request.Path.Value)) return Forbid();
    if(operation != "Clusters" && operation != "Periods" && operation != "Engagements" && operation != "Staff" && operation != "Progress" && operation != "Performance" && operation != "Coverage" && operation != "Observations" && operation != "Details") return BadRequest();
@@ -26,8 +39,11 @@ namespace AIS.Controllers {
    if(observationTab == "Draft" && !permissions.HasViewPermission(user,417)) return Forbid();
    if(observationTab == "Quality" && !permissions.HasViewPermission(user,418)) return Forbid();
    Response.Headers["Cache-Control"]="no-store";
-   return Json(db.ReadQa(user,operation,cluster,period,engagement,observation));
+   var data = db.ReadQa(user,operation,cluster,period,engagement,observation);
+   if(operation == "Details") return PartialView("_ObservationDetail",QaObservationMapper.Map(data));
+   return Json(data);
   }
  }
 }
+
 
