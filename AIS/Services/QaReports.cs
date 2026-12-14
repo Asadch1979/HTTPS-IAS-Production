@@ -17,13 +17,23 @@ namespace AIS.Services {
   public List<string[]> Rows {get;set;} = new();
  }
  public static class QaReports {
-  public static QaReportTable Map(string code,List<Dictionary<string,object>> rows,string officer,string scope) {
-   string Value(Dictionary<string,object> row,string key)=>row.TryGetValue(key,out var value)?value == null ? null : Convert.ToString(value,CultureInfo.InvariantCulture):"Unavailable (column not supplied)";
-   var keys=code=="Performance"?new[]{"PPNO","EMPLOYEE_NAME","AUDIT_CLUSTER","AUDIT_PERIOD","EXERCISES_ASSIGNED","EXERCISES_INITIATED","EXERCISES_COMPLETED","EXERCISES_PENDING","EXERCISES_OVERDUE","COMPLETION_PCT","AVG_COMPLETION_DAYS","STEPS_COMPLETED","QA_OBSERVATIONS_RAISED"}:code=="Coverage"?new[]{"AUDIT_CLUSTER","AUDIT_PERIOD","ELIGIBLE_ENGAGEMENTS","SELECTED_ENGAGEMENTS","REVIEWED_ENGAGEMENTS","PENDING_ENGAGEMENTS","COVERAGE_PCT","TOTAL_EXERCISES","REPEAT_EXERCISES","QA_OBSERVATIONS"}:new[]{"QA_ID","ENG_ID","ENTITY_NAME","AUDIT_CLUSTER","AUDIT_PERIOD","ASSIGNED_TO_PPNO","ASSIGNED_ON","TARGET_DATE","INITIATED_ON","COMPLETED_ON","COMPLETED_STEPS","APPLICABLE_STEPS","PROGRESS_PCT","QA_OBSERVATIONS","EXERCISE_STATUS","OVERDUE_DAYS"};
-   var filtered=rows.AsEnumerable();
-   if(code!="Coverage"&&!string.IsNullOrWhiteSpace(officer))filtered=filtered.Where(row=>Value(row,code=="Performance"?"PPNO":"ASSIGNED_TO_PPNO")==officer);
-   if(code=="Pending")filtered=filtered.Where(row=>Value(row,"EXERCISE_STATUS")!="COMPLETED"&&Value(row,"EXERCISE_STATUS")!="CANCELLED");
-   return new QaReportTable {Title=code=="Pending"?"Pending and Overdue QA Exercises":"QA "+code,Scope=scope,Columns=keys.Select(key=>key.Replace('_',' ')).ToArray(),Rows=filtered.Select(row=>keys.Select(key=>Value(row,key)??"Not recorded").ToArray()).ToList()};
+  private static string QAReportValue(object value) => value == null ? "Not recorded" : Convert.ToString(value, CultureInfo.InvariantCulture);
+  public static QaReportTable Map(string code, IEnumerable<AIS.Models.QualityAssurance.QAStaffPerformanceModel> rows, string officer, string scope)
+  {
+   if (!string.IsNullOrWhiteSpace(officer)) rows = rows.Where(row => row.PPNO == officer);
+   return new QaReportTable { Title = "QA " + code, Scope = scope, Columns = new[] { "PPNO","EMPLOYEE NAME","AUDIT CLUSTER","AUDIT PERIOD","EXERCISES ASSIGNED","EXERCISES INITIATED","EXERCISES COMPLETED","EXERCISES PENDING","EXERCISES OVERDUE","COMPLETION PCT","AVG COMPLETION DAYS","STEPS COMPLETED","QA OBSERVATIONS RAISED" }, Rows = rows.Select(row => new[] { QAReportValue(row.PPNO),QAReportValue(row.EMPLOYEE_NAME),QAReportValue(row.AUDIT_CLUSTER),QAReportValue(row.AUDIT_PERIOD),QAReportValue(row.EXERCISES_ASSIGNED),QAReportValue(row.EXERCISES_INITIATED),QAReportValue(row.EXERCISES_COMPLETED),QAReportValue(row.EXERCISES_PENDING),QAReportValue(row.EXERCISES_OVERDUE),QAReportValue(row.COMPLETION_PCT),QAReportValue(row.AVG_COMPLETION_DAYS),QAReportValue(row.STEPS_COMPLETED),QAReportValue(row.QA_OBSERVATIONS_RAISED) }).ToList() };
+  }
+
+  public static QaReportTable Map(string code, IEnumerable<AIS.Models.QualityAssurance.QAClusterCoverageModel> rows, string officer, string scope)
+  {
+   return new QaReportTable { Title = "QA " + code, Scope = scope, Columns = new[] { "AUDIT CLUSTER","AUDIT PERIOD","ELIGIBLE ENGAGEMENTS","SELECTED ENGAGEMENTS","REVIEWED ENGAGEMENTS","PENDING ENGAGEMENTS","COVERAGE PCT","TOTAL EXERCISES","REPEAT EXERCISES","QA OBSERVATIONS" }, Rows = rows.Select(row => new[] { QAReportValue(row.AUDIT_CLUSTER),QAReportValue(row.AUDIT_PERIOD),QAReportValue(row.ELIGIBLE_ENGAGEMENTS),QAReportValue(row.SELECTED_ENGAGEMENTS),QAReportValue(row.REVIEWED_ENGAGEMENTS),QAReportValue(row.PENDING_ENGAGEMENTS),QAReportValue(row.COVERAGE_PCT),QAReportValue(row.TOTAL_EXERCISES),QAReportValue(row.REPEAT_EXERCISES),QAReportValue(row.QA_OBSERVATIONS) }).ToList() };
+  }
+
+  public static QaReportTable Map(string code, IEnumerable<AIS.Models.QualityAssurance.QAExerciseProgressModel> rows, string officer, string scope)
+  {
+   if (!string.IsNullOrWhiteSpace(officer)) rows = rows.Where(row => row.ASSIGNED_TO_PPNO == officer);
+   if (code == "Pending") rows = rows.Where(row => row.EXERCISE_STATUS != "COMPLETED" && row.EXERCISE_STATUS != "CANCELLED");
+   return new QaReportTable { Title = "QA " + code, Scope = scope, Columns = new[] { "QA ID","ENG ID","ENTITY NAME","AUDIT CLUSTER","AUDIT PERIOD","ASSIGNED TO PPNO","ASSIGNED ON","TARGET DATE","INITIATED ON","COMPLETED ON","COMPLETED STEPS","APPLICABLE STEPS","PROGRESS PCT","QA OBSERVATIONS","EXERCISE STATUS","OVERDUE DAYS" }, Rows = rows.Select(row => new[] { QAReportValue(row.QA_ID),QAReportValue(row.ENG_ID),QAReportValue(row.ENTITY_NAME),QAReportValue(row.AUDIT_CLUSTER),QAReportValue(row.AUDIT_PERIOD),QAReportValue(row.ASSIGNED_TO_PPNO),QAReportValue(row.ASSIGNED_ON),QAReportValue(row.TARGET_DATE),QAReportValue(row.INITIATED_ON),QAReportValue(row.COMPLETED_ON),QAReportValue(row.COMPLETED_STEPS),QAReportValue(row.APPLICABLE_STEPS),QAReportValue(row.PROGRESS_PCT),QAReportValue(row.QA_OBSERVATIONS),QAReportValue(row.EXERCISE_STATUS),QAReportValue(row.OVERDUE_DAYS) }).ToList() };
   }
   public static byte[] Excel(QaReportTable report) {
    // Excel-compatible HTML follows the existing IAS export convention. Cells are explicit text.
@@ -44,4 +54,5 @@ namespace AIS.Services {
   }
  }
 }
+
 

@@ -1,20 +1,28 @@
-# QA permission matrix
+# QA API registration — architectural alignment
 
-No new page IDs are allocated here. Resolve IDs from approved database menu registrations and real role/group mappings. Every API requires an authenticated active QA entity context, page association and its own method/path grant. Package checks remain mandatory.
+Dashboard page **469**, path `QualityAssurance/Dashboard`, is allocated and must remain unchanged. IDs 417/418 are retained. No additional page IDs have been allocated. Other six-screen menu registrations (Assignment, Review, Monitoring, Reports, Compliance) must use owner-approved existing/new IDs; their MVC actions enforce the resolved page grant. Do not infer GROUP_ID from ROLE_ID.
 
-| Page | Page ID | Page path | API paths (under /QualityAssurance/) | Method | Permission / eligible role | Supervisor |
+All API rows below have CONTROLLER_NAME `ApiCalls`, HTTP_METHOD `GET`, API_PATH `/ApiCalls/` followed by ACTION_NAME. Register each separately in the existing API master/role mapping framework. Prefix deployment virtual directory through IAS routing, not stored hardcoded URLs. PAGE_ID is the API's primary association; 469 is also required for 417/418 actions. Required role is 36 OR a role/group explicitly configured in the QA supervisor matrix; staff/performance/coverage additionally require supervisor authorization in PKG_QA. No Super User bypass.
+
+| ACTION_NAME | PAGE_ID | CONTROLLER_NAME | API_PATH | HTTP_METHOD | Role/group grant | Supervisory requirement |
 |---|---|---|---|---|---|---|
-| Dashboard | Owner allocation | /QualityAssurance/Dashboard | Clusters, Periods, Engagements, Observations, Details, Progress | GET | QA browsing; role 36 or approved supervisor; progress limited to assignee by package | No |
-| Draft checking | 417 | Existing /FAD/Draft_report_Checking retained | DraftObservations, DraftDetails | GET | QA browsing plus page 417 and specific API grants | As configured |
-| Quality checking | 418 | Existing /FAD/Quality_Assurance_checking retained | QualityObservations, QualityDetails | GET | QA browsing plus page 418 and specific API grants | As configured |
-| Assignment | Owner allocation | /QualityAssurance/Assignment | Clusters, Periods, Engagements, Staff, Progress | GET | Approved assignment supervisor role/group | Yes; Staff package enforced |
-| Review | Owner allocation | /QualityAssurance/Review | Clusters, Periods, Engagements, Progress, observation APIs as separately granted | GET | Approved review supervisor role/group | Yes |
-| Monitoring | Owner allocation | /QualityAssurance/Monitoring | Clusters, Periods, Staff, Progress, Performance, Coverage | GET | Approved monitoring supervisor role/group | Yes; Staff/Performance/Coverage package enforced |
-| Reports | Owner allocation | /QualityAssurance/Reports | Clusters, Periods, Report plus underlying Progress/Performance/Coverage grants | GET | Approved reporting scope; Report checks underlying API permission | Required by underlying procedure |
-| Compliance | Owner allocation | /QualityAssurance/Compliance | No enabled write APIs | GET page | Approved QA compliance role/group | Decisions pending contract |
+| GetQAAuditClusters | 469 | ApiCalls | /ApiCalls/GetQAAuditClusters | GET | QA browse | No |
+| GetQAAuditPeriods | 469 | ApiCalls | /ApiCalls/GetQAAuditPeriods | GET | QA browse | No |
+| GetQAAuditEngagements | 469 | ApiCalls | /ApiCalls/GetQAAuditEngagements | GET | QA browse | No |
+| GetQAEligibleStaff | 469 | ApiCalls | /ApiCalls/GetQAEligibleStaff | GET | Assignment/report/monitor supervisor groups only | Yes, package enforced |
+| GetQAExerciseProgress | 469 | ApiCalls | /ApiCalls/GetQAExerciseProgress | GET | QA officer assigned exercises or supervisor | Package restricts officers to current assignments |
+| GetQAStaffPerformance | 469 | ApiCalls | /ApiCalls/GetQAStaffPerformance | GET | Monitoring/report supervisor groups only | Yes, package enforced |
+| GetQAClusterCoverage | 469 | ApiCalls | /ApiCalls/GetQAClusterCoverage | GET | Monitoring/report supervisor groups only | Yes, package enforced |
+| GetQAAuditObservations | 469 | ApiCalls | /ApiCalls/GetQAAuditObservations | GET | QA browse | No |
+| GetQAObservationDetails | 469 | ApiCalls | /ApiCalls/GetQAObservationDetails | GET | QA browse | No |
+| GetQADraftObservations | 417 | ApiCalls | /ApiCalls/GetQADraftObservations | GET | QA browse + 417 + 469 | No implicit supervisor grant |
+| GetQADraftObservationDetails | 417 | ApiCalls | /ApiCalls/GetQADraftObservationDetails | GET | QA browse + 417 + 469 | No implicit supervisor grant |
+| GetQAQualityObservations | 418 | ApiCalls | /ApiCalls/GetQAQualityObservations | GET | QA browse + 418 + 469 | No implicit supervisor grant |
+| GetQAQualityObservationDetails | 418 | ApiCalls | /ApiCalls/GetQAQualityObservationDetails | GET | QA browse + 418 + 469 | No implicit supervisor grant |
+| GetQAReport | 469 | ApiCalls | /ApiCalls/GetQAReport | GET | Approved reporting groups plus selected underlying API grant | Performance/Coverage require supervisor; Progress/Pending use exercise scope |
 
-Navigation is generated from actual menu registrations that also pass HasViewPermission. Unknown registrations produce no navigation links. Do not give ordinary officers supervisory page registrations. Read is NonAction and must not be registered. Report formats are html/pdf/excel; exports re-read authorized data with identical filters, so later database changes can alter results between viewing and downloading. Atomic snapshot export requires an additional database snapshot contract.
+All reads require active authenticated session, entity 113172, cached page and API grants, and valid role/group context. PKG_QA derives role and scope from P_USER_ID/P_SESSION_ID, enforces approved supervisory configuration and jurisdiction under 112243. No client identity arguments are accepted. The app directly checks cached grants to avoid legacy permission-service Super User shortcuts.
 
-Page 417/418 QA presentation is implemented with fixed server tab selection, dedicated views and sanitized detail sections. Cutover has not been activated: BO entries and FAD standalone routes remain intact. Database owner must approve page-path/API associations before activating replacement navigation. Missing list title, evidence, responsible-official and pre-concluding status columns remain explicit contract gaps.
+For reports, additionally grant GetQAStaffPerformance, GetQAClusterCoverage or GetQAExerciseProgress as needed; selection uses a fixed allowlist. GetQAEligibleStaff is needed for the searchable officer selector. Coverage never filters by officer. Report formats remain html/pdf/excel; Excel is HTML-compatible .xls, not native XLSX. No snapshot consistency is claimed across successive requests.
 
-Final corrections: Reports uses GET Staff for searchable officer selection; grant only to approved reporting supervisors since the supplied procedure requires that authority. Report requires its own API grant plus underlying read permission. Coverage never applies officer filtering. All paths are explicitly generated; no public common read endpoint exists. Proposed APIs in DB_INTEGRATION_REQUIREMENTS.md remain handoff names, not activated routes/grants. Existing global error monitoring handles safe QA database failures. Page 417/418 registrations and BO cutover remain unchanged.
+Retire old data API registrations under /QualityAssurance/ after deploying this application change; those public MVC actions are removed, not redirected. Keep all six MVC page routes and existing FAD/BO 417/418 routes intact. Workspace URLs are generated by Url.Action against ApiCalls. Do not activate missing workflow/source adapters through registrations: they are not implemented endpoints.
