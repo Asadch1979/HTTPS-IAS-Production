@@ -46,7 +46,8 @@
  if(el('officer-filter'))el('officer-filter').onchange=()=>{request++;results.replaceChildren();status.textContent='Officer filter changed. Select a tab or generate the report.';};
  async function initialize(){
  if(el('officer-filter')){try{const data=await read('Staff');const staff=data||[];const populate=()=>{const selected=el('officer-filter').value,term=el('officer-search').value.toLowerCase();el('officer-filter').replaceChildren(new Option('All officers',''));staff.filter(row=>(row.EMPLOYEE_NAME+' '+row.PPNO).toLowerCase().includes(term)).forEach(row=>el('officer-filter').add(new Option(row.EMPLOYEE_NAME+' ('+row.PPNO+')',row.PPNO)));el('officer-filter').value=selected;};el('officer-search').oninput=populate;populate();}catch(error){status.textContent=error.message;}}await options('Clusters',cluster,'AUDIT_CLUSTER_ID','AUDIT_CLUSTER');const query=new URLSearchParams(location.search);if(query.get('cluster')){cluster.value=query.get('cluster');if(cluster.value){await cluster.onchange();period.value=query.get('period')||'';if(period.value){await period.onchange();engagement.value=query.get('engagement')||'';if(engagement.value){await selected();if(query.get('qa')){el('exercise').value=query.get('qa');el('exercise').onchange();}}}}}
- initialize();
+    }
+    initialize();
 })();
 
 
