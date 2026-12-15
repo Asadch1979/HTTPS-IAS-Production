@@ -1,0 +1,42 @@
+@model AIS.Models.QualityAssurance.QAMonitoringGrid
+@{ var checking = Model.Samples != null; }
+<div data-qa-fragment class="table-responsive">
+@if (checking)
+{
+    <h3>Monitoring of Samples</h3>
+}
+<table id="listOfSamples" class="table table-hover table-bordered table-striped">
+    <thead>
+        <tr>
+            <th class="col-md-auto">Sr. No.</th>
+            <th class="col-md-auto">Sample List</th>
+            <th class="col-md-auto">Percentage</th>
+            <th class="col-md-auto">Total Count</th>
+            <th class="col-md-auto">Sample Count</th>
+            <th class="col-md-auto text-center">View</th>
+            @if (!checking) { <th class="col-md-auto text-center">Regenerate Sample</th> }
+        </tr>
+    </thead>
+    <tbody>
+    @if (checking)
+    {
+        var number = 0;
+        foreach (var item in Model.Samples)
+        {
+            <tr>
+                <td>@(++number)</td>
+                <td>@item.SAMPLE_TYPE</td>
+                <td class="text-center">@(string.IsNullOrWhiteSpace(item.SAMPLE_PERCENTAGE) ? "Unavailable" : item.SAMPLE_PERCENTAGE + "%")</td>
+                <td class="text-center">@item.TOTAL_COUNT</td>
+                <td class="text-center">@item.SAMPLE_COUNT</td>
+                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-primary" data-sample="@item.SAMPLE_ID">View</button></td>
+            </tr>
+        }
+        if (number == 0)
+        {
+            <tr><td colspan="6">No samples returned for this engagement.</td></tr>
+        }
+    }
+    </tbody>
+</table>
+</div>

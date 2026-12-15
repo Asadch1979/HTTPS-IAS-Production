@@ -1,4 +1,5 @@
 using AIS.Models.QualityAssurance;
+using AIS.Models.FieldAuditWorkflow;
 using AIS.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -92,6 +93,37 @@ namespace AIS.Controllers
             var denied = CheckQAAccess(page);
             if (denied != null) return denied;
             if (!(engagement > 0)) return BadRequest();
+            if (page != 0)
+            {
+                if (engagement > int.MaxValue) return BadRequest();
+                var id = (int)engagement.Value;
+                var population = dBConnection.GetQAAuditObservations(engagement)
+                    .Where(o => o.ENG_ID == id.ToString(CultureInfo.InvariantCulture)).ToLookup(o => o.OBS_ID);
+                // The authorized QA list determines scope. HD supplies the operational headings,
+                // sort order and actual pre-concluding state without entering the BO workflow.
+                var rows = new System.Collections.Generic.List<QACheckingRow>();
+                if (page == 417)
+                {
+                    var draft = dBConnection.GetFinalizedDraftObservations(id)
+                        .ToLookup(d => d.OBS_ID.ToString(CultureInfo.InvariantCulture));
+                    foreach (var item in population)
+                        rows.Add(new QACheckingRow { Observation = item.First(), Title = draft[item.Key].FirstOrDefault()?.HEADING });
+                }
+                else
+                {
+                    foreach (var item in dBConnection.GetEntityObservationDetails(id))
+                    {
+                        var observation = population[item.OBS_ID].FirstOrDefault(o => o.STATUS_ID == "8");
+                        if (observation != null)
+                            rows.Add(new QACheckingRow { Observation = observation, Title = item.HEADING, PreConcluding = item.STATUS });
+                    }
+                }
+                ViewData["PageId"] = page;
+                ViewData["QACheckingRows"] = rows;
+                var partial = page == 417 ? "_CheckingDraftReportPartial" : "_CheckingQualityReviewPartial";
+                return PartialView("~/Views/FieldAudit/BO_Partials/" + partial + ".cshtml",
+                    new FieldAuditGridReplicaViewModel { EngagementId = id, IsReadOnly = true, CanAddToDraft = false });
+            }
             var model = new QaObservationList
             {
                 Mode = mode,
@@ -103,14 +135,62 @@ namespace AIS.Controllers
                     Instances = row.NO_OF_INSTANCES?.ToString(CultureInfo.InvariantCulture)
                 }).ToList()
             };
-            return PartialView("~/Views/QualityAssurance/" + (mode == "Draft" ? "_DraftObservations" : mode == "Quality" ? "_QualityObservations" : "_AllObservations") + ".cshtml", model);
+            return PartialView("~/Views/QualityAssurance/_AllObservations.cshtml", model);
         }
         private IActionResult QAObservationDetail(long? engagement, long? observation, int page)
         {
             var denied = CheckQAAccess(page);
             if (denied != null) return denied;
             if (!(engagement > 0) || !(observation > 0)) return BadRequest();
-            return PartialView("~/Views/QualityAssurance/_ObservationDetail.cshtml", QaObservationMapper.Map(dBConnection.GetQAObservationDetails(engagement.Value, observation.Value)));
+            if (page != 0)
+            {
+                if (engagement > int.MaxValue || observation > int.MaxValue) return BadRequest();
+                if (!CanReadQACheckingRow(page, (int)engagement.Value, (int)observation.Value)) return Forbid();
+            }
+            var detail = dBConnection.GetQAObservationDetails(engagement.Value, observation.Value);
+            if (detail.Originals.Count == 0 || detail.Originals.Any(o => o.Id != observation.Value.ToString(CultureInfo.InvariantCulture)))
+                return NotFound();
+            if (page != 0)
+            {
+                ViewData["CheckingSupport"] = new QACheckingSupport
+                {
+                    Officials = dBConnection.GetObservationResponsiblePPNOs((int)observation.Value, (int)engagement.Value),
+                    Evidence = dBConnection.GetRespondedObservationEvidences((int)observation.Value)
+                };
+            }
+            return PartialView("~/Views/QualityAssurance/_ObservationDetail.cshtml", QaObservationMapper.Map(detail));
+        }
+
+        private bool CanReadQACheckingRow(int page, int engagement, int observation)
+        {
+            if (!HasQARead(page == 417 ? nameof(GetQADraftObservations) : nameof(GetQAQualityObservations))) return false;
+            var key = observation.ToString(CultureInfo.InvariantCulture);
+            return dBConnection.GetQAAuditObservations(engagement).Any(row =>
+                row.ENG_ID == engagement.ToString(CultureInfo.InvariantCulture) && row.OBS_ID == key &&
+                (page == 417 || row.STATUS_ID == "8")) &&
+                (page == 417 || dBConnection.GetEntityObservationDetails(engagement).Any(o => o.OBS_ID == key));
+        }
+
+        [HttpGet]
+        public IActionResult GetQADraftEvidence(int engagement, int observation, string fileId) =>
+            QACheckingEvidence(417, engagement, observation, fileId);
+
+        [HttpGet]
+        public IActionResult GetQAQualityEvidence(int engagement, int observation, string fileId) =>
+            QACheckingEvidence(418, engagement, observation, fileId);
+
+        private IActionResult QACheckingEvidence(int page, int engagement, int observation, string fileId)
+        {
+            var denied = CheckQAAccess(page);
+            if (denied != null) return denied;
+            if (engagement <= 0 || observation <= 0 || string.IsNullOrWhiteSpace(fileId)) return BadRequest();
+            if (!HasQARead(page == 417 ? nameof(GetQADraftObservationDetails) : nameof(GetQAQualityObservationDetails))
+                || !CanReadQACheckingRow(page, engagement, observation)
+                || !dBConnection.GetRespondedObservationEvidences(observation).Any(f => f.FILE_ID == fileId))
+                return Forbid();
+            var file = dBConnection.GetAuditeeEvidenceData(fileId);
+            if (file?.FILE_ID != fileId) return NotFound();
+            return QAAttachment(file.IMAGE_DATA);
         }
 
         [HttpGet]

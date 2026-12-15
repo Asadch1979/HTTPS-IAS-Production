@@ -1,0 +1,75 @@
+@model AIS.Models.QualityAssurance.QAMonitoringDetail
+@using System.Linq
+<section data-qa-fragment>
+    <h4>@Model.Title</h4>
+    <label>Search records<input class="form-control mb-2" type="search" data-record-search /></label>
+    @if (Model.Accounts != null)
+    {
+        <h5>Account samples and biometric verification</h5>
+        <table class="table table-striped table-bordered">
+            <thead><tr><th>Account No.</th><th>Account title</th><th>Customer</th><th>Opening date</th><th>BMVS verified</th>
+                <th>Purpose</th><th>Type</th><th>Category</th><th>Risk</th><th>View</th></tr></thead>
+            <tbody>
+            @foreach (var account in Model.Accounts)
+            {
+                <tr><td>@account.ACCOUNT_NO</td><td>@account.ACCOUNT_TITLE</td><td>@account.CUSTOMER_NAME</td>
+                    <td>@account.OPENING_DATE_DISP</td><td>@account.BMVS_VERIFIED</td><td>@account.PURPOSE</td>
+                    <td>@account.ACCOUNT_TYPE</td><td>@account.ACCOUNT_CATEGORY</td><td>@account.RISK</td>
+                    <td data-account="@account.ACCOUNT_NO">@await Html.PartialAsync("~/Views/QualityAssurance/_RecordActions.cshtml")</td></tr>
+            }
+            </tbody>
+        </table>
+    }
+    @if (Model.Exceptions != null)
+    {
+        var columns = Model.Exceptions.Columns.OrderBy(c => c.ColumnOrder).ToList();
+        if (columns.Count > 0)
+        {
+            <table class="table table-striped table-bordered">
+                <thead><tr>
+                    @foreach (var column in columns) { <th>@column.ColumnHeader</th> }
+                    <th>Account details</th>
+                </tr></thead>
+                <tbody>
+                @foreach (var row in Model.Exceptions.Rows)
+                {
+                    <tr>
+                    @foreach (var column in columns)
+                    {
+                        row.TryGetValue(column.ColumnName.Trim().ToUpperInvariant(), out var value);
+                        <td>@value</td>
+                    }
+                    <td>
+                    @if (row.TryGetValue("ACCOUNT_NO", out var number) && !string.IsNullOrWhiteSpace(number?.ToString()))
+                    {
+                        <div data-account="@number">@await Html.PartialAsync("~/Views/QualityAssurance/_RecordActions.cshtml")</div>
+                    }
+                    </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+        else if (Model.Loans == null)
+        {
+            <p>No active report columns are configured for this report.</p>
+        }
+    }
+    @if (Model.Loans != null)
+    {
+        <h5>Loan cases</h5>
+        <table class="table table-striped table-bordered">
+            <thead><tr><th>Case No.</th><th>Customer</th><th>Type</th><th>Scheme</th><th>Purpose</th><th>Application date</th>
+                <th>Disbursement date</th><th>Development amount</th><th>Outstanding</th><th>View</th></tr></thead>
+            <tbody>
+            @foreach (var loan in Model.Loans)
+            {
+                <tr><td>@loan.LC_NO</td><td>@loan.CUSTOMERNAME</td><td>@loan.TYPE</td><td>@loan.SCHEME</td>
+                    <td>@loan.L_PURPOSE</td><td>@loan.APP_DATE_DISP</td><td>@loan.DISB_DATE_DISP</td>
+                    <td>@loan.DEV_AMOUNT</td><td>@loan.OUTSTANDING</td>
+                    <td data-loan="@loan.LOAN_DISB_ID">@await Html.PartialAsync("~/Views/QualityAssurance/_RecordActions.cshtml")</td></tr>
+            }
+            </tbody>
+        </table>
+    }
+</section>

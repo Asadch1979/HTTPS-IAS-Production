@@ -1,0 +1,46 @@
+@model AIS.Models.QualityAssurance.QAMonitoringGrid
+@{ var checking = Model.Exceptions != null; }
+<div data-qa-fragment class="table-responsive">
+@if (checking)
+{
+    <h3>Exception Monitoring</h3>
+}
+<table id="exceptionDetailsTable" class="table table-hover table-bordered table-striped">
+    <thead>
+        <tr>
+            <th class="col-md-auto">Sr No</th>
+            <th class="col-md-auto">Report Title</th>
+            <th class="col-md-auto">Execution Dates</th>
+            <th class="col-md-auto">Reporting Period</th>
+            <th class="col-md-auto">Exception Count</th>
+            <th class="col-md-auto text-center">View</th>
+            @if (!checking) { <th class="col-md-auto text-center">Regenerate</th> }
+        </tr>
+    </thead>
+    <tbody>
+    @if (checking)
+    {
+        var number = 0;
+        foreach (var item in Model.Exceptions)
+        {
+            <tr>
+                <td>@(++number)</td>
+                <td>@item.ReportTitle</td>
+                <td>@item.ExecutionDates</td>
+                <td>@item.ReportingPeriod</td>
+                <td class="text-center">@item.ExceptionCount</td>
+                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-primary" data-report="@item.ErId">View</button></td>
+            </tr>
+        }
+        if (number == 0)
+        {
+            <tr><td colspan="6">No exceptions returned for this engagement.</td></tr>
+        }
+    }
+    else
+    {
+        <tr><td colspan="7" class="text-center">Please select an entity to view exception data.</td></tr>
+        }
+    </tbody>
+</table>
+</div>

@@ -19,22 +19,9 @@ All mutations are atomic with history and row-version increment. Inputs P_VERSIO
 
 All names in this section are prefixed PKG_QA. All list readers include Identity + Scope + Page unless stated. Column lists below define IO_CURSOR exactly. Additional child/document endpoints use their own ownership checks, even if opened from an authorized list.
 
-### Sampling
+### Sampling and exception reports
 
-`P_GET_SAMPLES`: extra P_SAMPLE_TYPE IN VARCHAR2 nullable; P_EXAMINED IN CHAR nullable (Y/N). Columns: SAMPLE_ID ID, ENG_ID ID, SAMPLE_TYPE CODE, SOURCE_REFERENCE NAME, POPULATION_COUNT COUNT, POPULATION_AMOUNT MONEY, SAMPLE_AMOUNT MONEY, COVERAGE_PCT PCT, EXAMINED FLAG, EXAMINED_ON TIME, EXAMINED_BY_PPNO ID, EXAMINATION_RESULT TEXT, NON_EXAMINATION_REASON TEXT, OBS_ID ID. Grain one system sample; sort SAMPLE_ID. Population measures are repeated context, not additive per sample.
-
-`P_GET_SAMPLE_DETAIL`: Identity + Scope + P_SAMPLE_ID IN NUMBER (no Page); IO_CURSOR with same columns, one row. Additional IO_DOCUMENTS OUT SYS_REFCURSOR: DOCUMENT_ID ID, DOCUMENT_NAME NAME, MEDIA_TYPE VARCHAR2(255), AVAILABLE FLAG; IO_TRANSACTIONS: TRANSACTION_ID ID, TRANSACTION_DATE TIME, REFERENCE NAME, DESCRIPTION TEXT, DEBIT MONEY, CREDIT MONEY; IO_BIOMETRIC: VERIFICATION_ID ID, VERIFIED_ON TIME, RESULT NAME, REMARKS TEXT. Each child ordered by its ID. For large child populations add Page to separate P_GET_SAMPLE_TRANSACTIONS (same columns, common outputs); do not silently truncate.
-
-Sources: PKG_SM.P_GET_SAMPLE, P_GET_LOANS_SAMPLE, p_get_Loan_Documents, p_get_Loan_Transactions; repository tables T_AU_SAMPLE_DATA, T_AU_SAMPLE_BRANCH, T_SAMPLE_ACCOUNTS_DATA, T_SAMPLE_LOANS_DATA, T_AU_SAMPLE_BIOMETRIC, T_AU_PLAN_ENG. Owner must reconcile sample keys and financial population definitions across loan/account types; source record ownership is by the original engagement. No generation/examination updates.
-Application planned GET Samples/SampleDetail, DBConnection.GetQaSamples/GetQaSampleDetail; _Sampling.cshtml. SourceType SAMPLE.
-
-### Exception reports
-
-`P_GET_EXCEPTION_REPORTS`: IO_CURSOR REPORT_ID ID, ENG_ID ID, REPORT_NAME NAME, EXCEPTION_COUNT COUNT, EXAMINED_COUNT COUNT, UNEXAMINED_COUNT COUNT, FINANCIAL_EXPOSURE MONEY. Grain engagement/report; sort REPORT_ID.
-`P_GET_EXCEPTIONS`: extra P_REPORT_ID IN NUMBER required, P_EXAMINED IN CHAR nullable. Columns EXCEPTION_ID ID, REPORT_ID ID, ENG_ID ID, SOURCE_TYPE CODE, ACCOUNT_OR_LOAN_REFERENCE NAME, EXPOSURE MONEY, EXAMINED FLAG, EXAMINATION_RESULT TEXT, AUDITOR_REMARKS TEXT, DISPOSAL_CODE CODE, DISPOSAL_DESCRIPTION NAME, OBS_ID ID. Grain exception; sort EXCEPTION_ID.
-`P_GET_EXCEPTION_TRANSACTIONS`: extra P_EXCEPTION_ID IN NUMBER; columns TRANSACTION_ID ID, ENG_ID ID, EXCEPTION_ID ID, TRANSACTION_DATE TIME, REFERENCE NAME, DESCRIPTION TEXT, AMOUNT MONEY. Sort TRANSACTION_ID.
-Sources PKG_SM.P_GET_EXCEPTION_REPORT_DATA, P_GET_LOANS_EXCEPTIONS; T_AU_EXCEPTION_REPORTS, T_AU_EXCEPTION_REPORTS_FORMAT, T_EXCEPTION_ENG_DATA, V_P_GET_LOANS_EXCEPTIONS, T_AU_PLAN_ENG. Report catalog existence is insufficient: verify exception and transaction ENG_ID. Owner must confirm durable exception/transaction keys (do not manufacture row numbers as identity).
-Application GET ExceptionReports/Exceptions/ExceptionTransactions, GetQaExceptionReports/GetQaExceptions/GetQaExceptionTransactions; _Exceptions.cshtml. SourceType EXCEPTION.
+[Operational review integration](OPERATIONAL_REVIEW.md) supersedes the proposed duplicate sampling and exception readers. The workspace now calls the existing PKG_SM readers after PKG_QA authorization. Follow the named cursor, ownership and document amendments in that matrix. Do not register the earlier proposed adapters.
 
 ### Working papers — separate legacy and V2
 
@@ -60,13 +47,15 @@ Application GET ReportSections/ReportSnapshots/ReportParas/OriginalReportPdf, ma
 
 ### Original observation ancillary data
 
+The [operational matrix](OPERATIONAL_REVIEW.md) governs the implemented PKG_AE officials, PKG_AR response evidence and PKG_HD checking status. The proposals below cover richer history, formal workflow completion and additional original evidence. Reuse existing readers where sufficient.
+
 `P_GET_OBSERVATION_EVIDENCE`: extra P_OBS_ID IN NUMBER; columns EVIDENCE_ID ID, ENG_ID ID, OBS_ID ID, FILE_NAME NAME, MEDIA_TYPE VARCHAR2(255), BYTE_LENGTH COUNT, UPLOADED_ON TIME, AVAILABLE FLAG. Grain evidence ID.
 `P_GET_ORIGINAL_EVIDENCE`: Identity + Scope + P_SOURCE_TYPE IN VARCHAR2 + P_SOURCE_ID IN NUMBER + P_EVIDENCE_ID IN NUMBER; binary outputs. Verify source and evidence membership, MIME and filename; never return filesystem paths.
 `P_GET_RESPONSIBLE_OFFICIALS`: extra P_OBS_ID IN NUMBER; columns RESPONSIBILITY_ID ID, ENG_ID ID, OBS_ID ID, PPNO ID, EMPLOYEE_NAME NAME, DESIGNATION NAME, RESPONSIBILITY_TEXT TEXT. Grain responsibility ID.
 `P_GET_OBSERVATION_HISTORY`: extra P_OBS_ID IN NUMBER; columns EVENT_ID ID, ENG_ID ID, OBS_ID ID, FROM_STATUS_CODE CODE, TO_STATUS_CODE CODE, STATUS_DESCRIPTION NAME, ACTOR_PPNO ID, OCCURRED_ON TIME, REMARKS TEXT. Sort OCCURRED_ON,EVENT_ID (P_SORT TIME_ASC); null historical time ordered last, never invented.
 `P_GET_PRECONCLUDING_STATUS`: Identity + Scope + P_OBS_ID IN NUMBER; IO_CURSOR one row: OBS_ID ID, ENG_ID ID, STATUS_CODE CODE, STATUS_DESCRIPTION NAME, COMPLETED FLAG, COMPLETED_ON TIME, COMPLETED_BY_PPNO ID. Completion must come from authoritative workflow, not presence of gist/recommendation. Return NULL completion if no authoritative record.
 Sources T_AU_OBSERVATION joined by ENGPLANID, existing PKG_HD observation detail procedures and existing evidence/responsibility/history readers. Physical ancillary table and pre-concluding completion mappings are not confirmed in the supplied draft; owner must identify them. Existing response/gist tables do not prove completion.
-Application GET ObservationEvidence/OriginalEvidence/ResponsibleOfficials/ObservationHistory/PreconcludingStatus, matching GetQa* methods; _ObservationDetail.cshtml and _QualityObservations.cshtml. Add ANNEXURE_NAME NAME, RISK_NAME NAME, STATUS_DESCRIPTION NAME to IO_DETAILS once owner confirms joins; retain current numeric IDs and all six cursors.
+Application GET ObservationEvidence/OriginalEvidence/ResponsibleOfficials/ObservationHistory/PreconcludingStatus, matching GetQa* methods; _ObservationDetail.cshtml and _QualityReviewCheckingGrid.cshtml. Add ANNEXURE_NAME NAME, RISK_NAME NAME, STATUS_DESCRIPTION NAME to IO_DETAILS once owner confirms joins; retain current numeric IDs and all six cursors.
 
 ## Independent QA transactions and detail
 
@@ -110,7 +99,7 @@ Independent source tables are the proposed T_QA_EXERCISE, T_QA_EXERCISE_ASSIGNME
 
 ## Current integrations, reporting and permissions
 
-Current read APIs now reside in ApiCallsController.QA.cs. See ARCHITECTURE_ALIGNMENT.md for the complete action → dedicated DBConnection → PKG_QA mapping, and PERMISSIONS.md for registration. Dashboard page is 469; Draft/Quality additionally require 417/418. QualityAssuranceController only renders the six pages. Prior MVC data routes are removed.
+Current read APIs now reside in ApiCallsController.QA.cs and ApiCallsController.QAMonitoring.cs. See ARCHITECTURE_ALIGNMENT.md for the complete action → dedicated DBConnection → PKG_QA mapping, and PERMISSIONS.md for registration. Dashboard page is 469; Draft/Quality additionally require 417/418. QualityAssuranceController only renders the six pages. Prior MVC data routes are removed.
 
 GET /ApiCalls/GetQAReport takes code=Performance|Coverage|Progress|Pending, cluster/period nullable positive IDs, officer optional PP string and format=html|pdf|excel. It requires its own API grant plus the selected GetQAStaffPerformance/GetQAClusterCoverage/GetQAExerciseProgress grant. Typed reads use the unchanged Oracle contracts and server session identity. Coverage ignores officer. Lists return JSON arrays with explicitly named uppercase properties; the frontend no longer consumes IO_CURSOR envelopes. Observation fragments retain all six detail collections, sanitized for display. No Oracle signatures were changed.
 Additional six reports (individual exercise, independent findings, step deficiencies, recurring deficiencies, compliance status, outstanding findings) depend on detail/finding/compliance readers above. Proposed `P_GET_QA_REPORT`: P_REPORT_CODE VARCHAR2 restricted to EXERCISE/FINDINGS/STEP_DEFICIENCIES/RECURRING/COMPLIANCE/OUTSTANDING, P_QA_ID NUMBER nullable, P_CLUSTER_ID NUMBER nullable, P_PERIOD_ID NUMBER nullable, P_OFFICER_PPNO NUMBER nullable, P_FROM_DATE DATE nullable, P_TO_DATE DATE nullable, Page; common outputs. FINDINGS/OUTSTANDING columns equal finding list; EXERCISE columns equal header plus entity/cluster/period NAME; COMPLIANCE columns equal compliance list plus QA_ID/ENG_ID ID; STEP_DEFICIENCIES columns STEP_ID ID, STEP_NAME NAME, CATEGORY_ID ID, CATEGORY_NAME NAME, SEVERITY_ID ID, SEVERITY_NAME NAME, FINDING_COUNT COUNT, EXERCISE_COUNT COUNT; RECURRING columns CATEGORY_ID ID, CATEGORY_NAME NAME, CLUSTER_ID ID, PERIOD_ID ID, FINDING_COUNT COUNT, DISTINCT_ENGAGEMENTS COUNT. Aggregated grain is the full key tuple; stable key order. Date filters use RAISED_ON for findings, ASSIGNED_ON for exercises, RESPONDED_ON for compliance; half-open [from,to+1 day). Recurrence means same category in at least two distinct engagements under identical filters; owner approval required. All aggregate counts reconcile to authorized drill-downs.

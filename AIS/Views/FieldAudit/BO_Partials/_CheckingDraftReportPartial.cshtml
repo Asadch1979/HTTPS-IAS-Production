@@ -7,6 +7,14 @@
 @{
     ViewData["Title"] = "Finalized Draft Audit Report FAD";
     Layout = null;
+    if (Model.IsReadOnly && ViewData["QACheckingRows"] != null)
+    {
+        <section data-qa-fragment data-bo-checking="CHECKING_DRAFT_REPORT" data-engagement="@Model.EngagementId">
+            <label class="mb-2">Search observations<input type="search" class="form-control" data-observation-search /></label>
+            @await Html.PartialAsync("~/Views/FieldAudit/BO_Partials/_DraftReportCheckingGrid.cshtml", Model)
+        </section>
+        return;
+    }
 }
 
 <div class="alert alert-info"><strong>HO Checking Mode:</strong> Read-only view. Save/Update/Submit actions are disabled.</div>
@@ -36,47 +44,7 @@
         </select>
         <input type="hidden" id="engIdHidden" value="@Model.EngagementId" />
     </div>
-    <div class="row col-md-12 mt-3">
-        <h3 style=" display:block;color: #be0e43">Report Summary</h3>
-        <table id="reportSummaryTable" class="table table-bordered mb-0 mt-3 bg-white table-striped">
-            <thead style="background-color: #19875478 !important;">
-                <tr>
-                    <th>Total Observations</th>
-                    <th>High Risk</th>
-                    <th>Medium Risk</th>
-                    <th>Low Risk</th>
-                    <th>Resolved</th>
-                    <th>Add to Draft</th>
-                </tr>
-            </thead>
-            <tr>
-                <td id="totalObsLabel" class="text-center"></td>
-                <td id="highObsLabel" class="text-center"></td>
-                <td id="mediumObsLabel" class="text-center"></td>
-                <td id="lowObsLabel" class="text-center"></td>
-                <td id="resolvedObsLabel" class="text-center"></td>
-                <td id="addToDraftLabel" class="text-center"></td>
-            </tr>
-        </table>
-    </div>
-
-    <div class="row col-md-12 mt-3" style="font-size:small">
-        <h3 style=" display:block;color: #be0e43">Audit Observations</h3>
-        <table id="manageObsPanel" class="table table-hover table-bordered table-hover mt-3 table-striped">
-            <thead style="background-color: #19875478 !important; " class="text-sm-left !important;">
-                <tr>
-                    <th class="col-md-auto">Memo No.</th>
-                    <th class="col-md-auto">Draft Para No.</th>
-                    <th class="col-md-auto">Final Para No.</th>
-                    <th class="col-md-auto branchfield">Title of Para</th>
-                    <th class="col-md-auto">Risk Category</th>
-                    <th class="col-md-auto">Status</th>
-                    <th class="col-md-auto">Action</th>
-                </tr>
-            </thead>
-            <tbody>
-            </tbody>
-        </table>
+    @await Html.PartialAsync("~/Views/FieldAudit/BO_Partials/_DraftReportCheckingGrid.cshtml", Model)
 
     <div class="row col-md-12 mt-3">
         <button data-onclick="submitPreConcluding();" class="col-md-3 btn btn-success" style="margin-left:10px;">Submit Pre Concluding</button>

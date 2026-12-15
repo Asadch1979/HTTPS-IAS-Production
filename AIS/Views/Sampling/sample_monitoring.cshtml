@@ -31,20 +31,7 @@
                 </select>
             </div>
             <div class="table-responsive">
-                <table id="listOfSamples" class="table table-hover table-bordered table-striped">
-                    <thead>
-                        <tr>
-                            <th class="col-md-auto">Sr. No.</th>
-                            <th class="col-md-auto">Sample List</th>
-                            <th class="col-md-auto">Percentage</th>
-                            <th class="col-md-auto">Total Count</th>
-                            <th class="col-md-auto">Sample Count</th>
-                            <th class="col-md-auto text-center">View</th>
-                            <th class="col-md-auto text-center">Regenerate Sample</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
+                @await Html.PartialAsync("_SampleMonitoringGrid", new AIS.Models.QualityAssurance.QAMonitoringGrid())
             </div>
         </div>
     </div>

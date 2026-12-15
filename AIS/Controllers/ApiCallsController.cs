@@ -93,6 +93,20 @@ namespace AIS.Controllers
 
         public override void OnActionExecuting(ActionExecutingContext context)
             {
+            if (context.ActionDescriptor is Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor action
+                && RestrictedQAOperations.Contains(action.MethodInfo.Name))
+                {
+                if (!sessionHandler.TryGetUser(out var current) || sessionHandler.IsSessionRevoked(current))
+                    {
+                    context.Result = Unauthorized();
+                    return;
+                    }
+                if (current.UserEntityID == 113172)
+                    {
+                    context.Result = Forbid();
+                    return;
+                    }
+                }
             base.OnActionExecuting(context);
             }
 

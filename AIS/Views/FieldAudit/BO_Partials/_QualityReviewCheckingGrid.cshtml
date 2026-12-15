@@ -1,0 +1,35 @@
+@model AIS.Models.FieldAuditWorkflow.FieldAuditGridReplicaViewModel
+@using System.Linq
+@{
+    var rows = ViewData["QACheckingRows"] as System.Collections.Generic.List<AIS.Models.QualityAssurance.QACheckingRow>;
+}
+    <table id="checklistDetailsPanel" class="table table-hover table-bordered table-hover mt-3 table-striped">
+        <thead style="background-color: #19875478 !important; ">
+            <tr>
+
+                <th class="col-md-auto">Final Para No.</th>
+                <th class="col-md-auto branchfield">Title of Para</th>
+                <th class="col-md-auto">Risk Category</th>
+                <th class="col-md-auto">Observation Status</th>
+                <th class="col-md-auto">Pre Concluding Status</th>
+                <th class="col-md-auto">Action</th>
+
+            </tr>
+        </thead>
+        <tbody data-checking-rows>
+            @if (rows != null)
+            {
+                foreach (var row in rows)
+                {
+                    var item = row.Observation;
+                    <tr>
+                        <td>@item.FINAL_PARA_NO</td>
+                        <td class="branchfield">@(string.IsNullOrWhiteSpace(row.Title) ? "Title unavailable" : row.Title)</td>
+                        <td>@item.RISK_NAME</td><td>@item.OBS_STATUS</td>
+                        <td class="preconcludingStatusField">@row.PreConcluding</td>
+                        <td><button type="button" class="btn btn-link" data-observation-id="@item.OBS_ID">View Details</button></td>
+                    </tr>
+                }
+            }
+            </tbody>
+    </table>

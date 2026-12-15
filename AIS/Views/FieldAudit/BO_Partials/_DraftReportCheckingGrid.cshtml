@@ -1,0 +1,61 @@
+@model AIS.Models.FieldAuditWorkflow.FieldAuditGridReplicaViewModel
+@using System.Linq
+@{
+    var rows = ViewData["QACheckingRows"] as System.Collections.Generic.List<AIS.Models.QualityAssurance.QACheckingRow>;
+}
+    <div class="row col-md-12 mt-3">
+        <h3 style=" display:block;color: #be0e43">Report Summary</h3>
+        <table id="reportSummaryTable" class="table table-bordered mb-0 mt-3 bg-white table-striped">
+            <thead style="background-color: #19875478 !important;">
+                <tr>
+                    <th>Total Observations</th>
+                    <th>High Risk</th>
+                    <th>Medium Risk</th>
+                    <th>Low Risk</th>
+                    <th>Resolved</th>
+                    <th>Add to Draft</th>
+                </tr>
+            </thead>
+            <tr>
+                <td id="totalObsLabel" class="text-center">@(rows == null ? "" : rows.Count.ToString())</td>
+                <td id="highObsLabel" class="text-center">@(rows == null ? "" : rows.Count(x => x.Observation.RISK_ID == "1").ToString())</td>
+                <td id="mediumObsLabel" class="text-center">@(rows == null ? "" : rows.Count(x => x.Observation.RISK_ID == "2").ToString())</td>
+                <td id="lowObsLabel" class="text-center">@(rows == null ? "" : rows.Count(x => x.Observation.RISK_ID == "3").ToString())</td>
+                <td id="resolvedObsLabel" class="text-center">@(rows == null ? "" : rows.Count(x => x.Observation.STATUS_ID == "4").ToString())</td>
+                <td id="addToDraftLabel" class="text-center">@(rows == null ? "" : rows.Count(x => x.Observation.STATUS_ID == "5").ToString())</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="row col-md-12 mt-3" style="font-size:small">
+        <h3 style=" display:block;color: #be0e43">Audit Observations</h3>
+        <table id="manageObsPanel" class="table table-hover table-bordered table-hover mt-3 table-striped">
+            <thead style="background-color: #19875478 !important; " class="text-sm-left !important;">
+                <tr>
+                    <th class="col-md-auto">Memo No.</th>
+                    <th class="col-md-auto">Draft Para No.</th>
+                    <th class="col-md-auto">Final Para No.</th>
+                    <th class="col-md-auto branchfield">Title of Para</th>
+                    <th class="col-md-auto">Risk Category</th>
+                    <th class="col-md-auto">Status</th>
+                    <th class="col-md-auto">Action</th>
+                </tr>
+            </thead>
+            <tbody data-checking-rows>
+            @if (rows != null)
+            {
+                foreach (var row in rows)
+                {
+                    var item = row.Observation;
+                    <tr>
+                        <td>@item.MEMO_NUMBER</td><td>@item.DRAFT_PARA_NO</td>
+                        <td>@item.FINAL_PARA_NO</td>
+                        <td class="branchfield">@(string.IsNullOrWhiteSpace(row.Title) ? "Title unavailable" : row.Title)</td>
+                        <td>@item.RISK_NAME</td><td>@item.OBS_STATUS</td>
+                        <td><button type="button" class="btn btn-link" data-observation-id="@item.OBS_ID">View Details</button></td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>

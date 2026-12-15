@@ -26,6 +26,8 @@ namespace AIS.Controllers
             var pageId = screen == "Dashboard" ? 469 : _session.GetPageId();
             if (!_session.TryGetAllowedViewIds(out var allowed) || !allowed.Contains(pageId)) return Forbid();
             ViewData["Screen"] = screen;
+            ViewData["CheckDraft"] = allowed.Contains(469) && allowed.Contains(417);
+            ViewData["CheckQuality"] = allowed.Contains(469) && allowed.Contains(418);
             ViewData["TopMenu"] = _menus.GetTopMenus();
             var pages = _menus.GetTopMenusPages();
             ViewData["TopMenuPages"] = pages;

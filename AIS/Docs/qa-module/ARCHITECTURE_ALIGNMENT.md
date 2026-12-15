@@ -1,5 +1,7 @@
 # QA architectural alignment — final mapping
 
+For the shared Sampling, Exception Monitoring and BO checking components, see the [operational dependency matrix](OPERATIONAL_REVIEW.md). It supplements the original nine PKG_QA contracts below. The All-tab HTTP routes remain registered pending owner review.
+
 All methods below are in DBConnection.QA.cs and obtain their own user from SessionHandler. All procedure names have PKG_QA prefix. ApiCallsController.QA.cs contains the GET actions. No generic public dispatcher or nested dictionary retrieval remains.
 
 | API action | Dedicated DBConnection method | Procedure | Result |

@@ -8,6 +8,22 @@
     var stepCounter = byId('boStepCounter');
     var requiredAlert = byId('boEngagementRequiredAlert');
 
+    var scriptLoadCache = {};
+    var qaTabs = byId('qa-observation-tabs');
+    if (!stepHost && qaTabs) {
+        // No BO wizard, operational selectors or mutation scripts in the QA host.
+        qaTabs.initializeChecking = function (code, engId, host, openDetail) {
+            var init = code === 'CHECKING_DRAFT_REPORT' ? initializeDraftStep :
+                code === 'CHECKING_QUALITY_REVIEW' ? initializeQualityReviewStep : null;
+            if (!init || host.dataset.boChecking !== code || host.dataset.engagement !== engId) {
+                return Promise.reject(new Error('Unexpected checking view.'));
+            }
+            return ensureStepDependencies(code, [qaTabs.dataset.checkingScript]).then(function () {
+                if (host.isConnected) init(engId, true, { host: host, openDetail: openDetail });
+            });
+        };
+        return;
+    }
     if (!selector || !stepper || !stepHost) {
         return;
     }
@@ -15,7 +31,6 @@
     var activeStepCode = 'DRAFT_REPORT';
     var lockedEngagementId = '';
     var lockedEngagementStatusId = null;
-    var scriptLoadCache = {};
     var steps = [
         { stepCode: 'DRAFT_REPORT', stepNo: 1, stepTitle: 'Draft Report (Branch)', isCompleted: false, isSaved: false },
         { stepCode: 'DRAFT_REPORT_HO', stepNo: 2, stepTitle: 'Draft Report (HO)', isCompleted: false, isSaved: false },
@@ -279,8 +294,8 @@
         return false;
     }
 
-    function ensureStepDependencies(stepCode) {
-        var dependencies = scriptDependenciesByStep[stepCode] || [];
+    function ensureStepDependencies(stepCode, checkingDependencies) {
+        var dependencies = checkingDependencies || scriptDependenciesByStep[stepCode] || [];
         return dependencies.reduce(function (chain, scriptUrl) {
             return chain.then(function () {
                 return ensureScriptLoaded(scriptUrl, shouldReloadStepScript(stepCode, scriptUrl));
@@ -324,7 +339,8 @@
         }
     }
 
-    function initializeDraftStep(engId, readOnly) {
+    function initializeDraftStep(engId, readOnly, checking) {
+        if (checking) return qaTabs.bindChecking(checking, '#manageObsPanel');
         assignEngagementToPartial(engId);
         if (typeof window.fieldAuditBoLoadDraftReport !== 'function') {
             throw new Error('Missing BO initializer: fieldAuditBoLoadDraftReport');
@@ -334,7 +350,8 @@
         applyReadOnlyMode(readOnly);
     }
 
-    function initializeQualityReviewStep(engId, readOnly) {
+    function initializeQualityReviewStep(engId, readOnly, checking) {
+        if (checking) return qaTabs.bindChecking(checking, '#checklistDetailsPanel');
         assignEngagementToPartial(engId);
         if (typeof window.fieldAuditBoLoadPreConcluding !== 'function') {
             throw new Error('Missing BO initializer: fieldAuditBoLoadPreConcluding');

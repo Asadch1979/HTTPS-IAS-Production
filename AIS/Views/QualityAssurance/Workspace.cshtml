@@ -7,10 +7,18 @@
  <input type="hidden" data-qa-endpoint="Progress" value="@Url.Action("GetQAExerciseProgress","ApiCalls")" />
  <input type="hidden" data-qa-endpoint="Performance" value="@Url.Action("GetQAStaffPerformance","ApiCalls")" />
  <input type="hidden" data-qa-endpoint="Coverage" value="@Url.Action("GetQAClusterCoverage","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Observations" value="@Url.Action("GetQAAuditObservations","ApiCalls")" />
+ @Html.AntiForgeryToken()
+ <input type="hidden" data-qa-endpoint="Sampling" value="@Url.Action("GetQASamples","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Exceptions" value="@Url.Action("GetQAExceptions","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="SampleDetails" value="@Url.Action("GetQASampleDetails","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="ExceptionDetails" value="@Url.Action("GetQAExceptionDetails","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Transactions" value="@Url.Action("GetQARecordTransactions","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Documents" value="@Url.Action("GetQARecordDocuments","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Document" value="@Url.Action("GetQARecordDocument","ApiCalls")" />
  <input type="hidden" data-qa-endpoint="DraftObservations" value="@Url.Action("GetQADraftObservations","ApiCalls")" />
  <input type="hidden" data-qa-endpoint="QualityObservations" value="@Url.Action("GetQAQualityObservations","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Details" value="@Url.Action("GetQAObservationDetails","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="DraftEvidence" value="@Url.Action("GetQADraftEvidence","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="QualityEvidence" value="@Url.Action("GetQAQualityEvidence","ApiCalls")" />
  <input type="hidden" data-qa-endpoint="DraftDetails" value="@Url.Action("GetQADraftObservationDetails","ApiCalls")" />
  <input type="hidden" data-qa-endpoint="QualityDetails" value="@Url.Action("GetQAQualityObservationDetails","ApiCalls")" />
  <input type="hidden" data-qa-endpoint="Report" value="@Url.Action("GetQAReport","ApiCalls")" />
@@ -41,14 +49,16 @@
  <button class="btn btn-outline-primary" data-operation="Staff">Eligible QA Officers</button>
  </div>
  }
- @foreach(var area in new[]{"Sampling","Exceptions","WorkingPapers","Risk","FinalReport"}) {
+ @foreach(var area in new[]{"WorkingPapers","Risk","FinalReport"}) {
  <template id="qa-template-@area">@await Html.PartialAsync("_"+area)</template>
  }
- <div id="qa-engagement-details" class="my-3"></div>
- <div id="qa-observation-tabs" hidden class="mb-3">
- <button class="btn btn-outline-primary" data-observation-tab="All">All Audit Observations</button>
- <button class="btn btn-outline-primary" data-observation-tab="Draft">Checking of Draft Report — 417</button>
- <button class="btn btn-outline-primary" data-observation-tab="Quality">Checking of Quality Review — 418</button>
+ <div id="qa-observation-tabs" hidden class="mb-3" data-checking-script="@Url.Content("~/js/fieldaudit-bo-checking.js")">
+ @if (ViewData["CheckDraft"] is true) {
+ <button type="button" class="btn btn-outline-primary" data-observation-tab="Draft" data-bo-step="CHECKING_DRAFT_REPORT">Checking of Draft Report</button>
+ }
+ @if (ViewData["CheckQuality"] is true) {
+ <button type="button" class="btn btn-outline-primary" data-observation-tab="Quality" data-bo-step="CHECKING_QUALITY_REVIEW">Checking of Quality Review</button>
+ }
  </div>
  @if(screen == "Monitoring") {
  <div class="mb-3">
@@ -68,8 +78,22 @@
  }
  <p id="qa-status" role="status" aria-live="polite"></p>
  <div id="qa-results" class="table-responsive"></div>
+ @if(screen == "Dashboard" || screen == "Review") {
+ <dialog id="qa-dialog" class="w-100 border rounded p-3" aria-label="Original audit record">
+   <div class="d-flex justify-content-between">
+     <button type="button" class="btn btn-outline-secondary" id="qa-back" hidden>Back</button>
+     <button type="button" class="btn btn-secondary ms-auto" id="qa-close">Close</button>
+   </div>
+   <p id="qa-dialog-status" role="status"></p>
+   <div class="table-responsive" id="qa-detail"></div>
+ </dialog>
+ }
  @if(screen != "Reports" && screen != "Monitoring") { <div data-qa-draft>@await Html.PartialAsync("_Workflow")</div> }
 </div>
+@if(screen == "Dashboard" || screen == "Review") {
+ <script src="~/js/fieldaudit-bo-dashboard.js" asp-append-version="true"></script>
+ <script src="~/js/qa-operational-review.js" asp-append-version="true"></script>
+}
 <script src="~/js/quality-assurance.js" asp-append-version="true"></script>
 
 

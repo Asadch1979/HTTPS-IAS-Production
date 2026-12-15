@@ -1,5 +1,5 @@
 @model AIS.Models.QualityAssurance.QaObservationDetail
-<article class="card"><div class="card-body"><h3>Original Audit Observation</h3>
+<article data-qa-fragment class="card"><div class="card-body"><h3>Original Audit Observation</h3>
 @foreach(var observation in Model.Originals) {
  <h4>@observation.Heading</h4>
  <dl class="row"><dt class="col-sm-3">Memo / Draft / Final Para</dt><dd class="col-sm-9">@(observation.Memo ?? "Unavailable") / @(observation.DraftPara ?? "Unavailable") / @(observation.FinalPara ?? "Unavailable")</dd>
@@ -10,8 +10,8 @@
         @foreach (var reviewSection in new[]
                 {
                 ("Auditee Responses", Model.AuditeeResponses),
-                ("Auditor Recommendations", Model.AuditorRecommendations),
-                ("Head Audit Comments", Model.HeadComments),
+                ("Auditor Replies and Recommendations", Model.AuditorRecommendations),
+                ("Head Audit Comments and Replies", Model.HeadComments),
                 ("Existing Quality Review Recommendations", Model.QualityRecommendations),
                 ("Existing Quality Review Gist", Model.QualityGists)
                 })
@@ -30,5 +30,28 @@
                 </div>
             }
         }
-<h4>Evidence, Responsible Officials and History</h4><p>These records are not included in the supplied observation contract.</p>
+@if (ViewData["CheckingSupport"] is AIS.Models.QualityAssurance.QACheckingSupport support)
+{
+    <h4>Responsible officials</h4>
+    @if (support.Officials.Count == 0) { <p>No officials returned.</p> }
+    else
+    {
+        <table class="table table-striped">
+            <thead><tr><th>PP No.</th><th>Employee</th><th>Loan case</th><th>Loan amount</th><th>Account</th><th>Account amount</th></tr></thead>
+            <tbody>
+            @foreach (var person in support.Officials)
+            {
+                <tr><td>@person.PP_NO</td><td>@person.EMP_NAME</td><td>@person.LOAN_CASE</td><td>@person.LC_AMOUNT</td>
+                    <td>@(person.ACCOUNT_NUMBER == 0 ? "" : person.ACCOUNT_NUMBER.ToString())</td><td>@person.ACC_AMOUNT</td></tr>
+            }
+            </tbody>
+        </table>
+    }
+    <h4>Supporting evidence</h4>
+    @if (support.Evidence.Count == 0) { <p>No response evidence returned.</p> }
+    @foreach (var file in support.Evidence)
+    {
+        <button class="btn btn-link" type="button" data-evidence="@file.FILE_ID">Download @file.IMAGE_NAME</button>
+    }
+}
 </div></article>

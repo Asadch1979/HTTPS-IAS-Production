@@ -99,7 +99,7 @@ namespace AIS.Controllers
             {
             var sessionHandler = CreateSessionHandler();
 
-            var con = this.DatabaseConnection();
+            using var con = this.DatabaseConnection();
            
 
             List<BiometSamplingModel> responseList = new List<BiometSamplingModel>();
@@ -116,12 +116,14 @@ namespace AIS.Controllers
                 {
                 cmd.CommandText = "pkg_sm.p_get_Account";
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                GuardAgainstDynamicSql(cmd);
                 cmd.Parameters.Clear();
                 cmd.Parameters.Add("E_ID", OracleDbType.Int32).Value = ENG_ID;
                 cmd.Parameters.Add("P_NO", OracleDbType.Int32).Value = loggedInUser.PPNumber;
                 cmd.Parameters.Add("R_ID", OracleDbType.Int32).Value = loggedInUser.UserRoleID;
                 cmd.Parameters.Add("ENT_ID", OracleDbType.Int32).Value = loggedInUser.UserEntityID;
-                cmd.Parameters.Add("T_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                cmd.Parameters.Add("io_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
 
                 using (OracleDataReader rdr = cmd.ExecuteReader())
                     {
@@ -152,7 +154,7 @@ namespace AIS.Controllers
                         }
                     }
                 }
-            con.Dispose();
+
             return responseList;
             }
 
@@ -160,7 +162,7 @@ namespace AIS.Controllers
             {
             var sessionHandler = CreateSessionHandler();
 
-            var con = this.DatabaseConnection();
+            using var con = this.DatabaseConnection();
            
 
             List<AccountTransactionSampleModel> responseList = new List<AccountTransactionSampleModel>();
@@ -177,13 +179,15 @@ namespace AIS.Controllers
                 {
                 cmd.CommandText = "pkg_sm.p_get_account_transcations";
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                GuardAgainstDynamicSql(cmd);
                 cmd.Parameters.Clear();
                 cmd.Parameters.Add("E_ID", OracleDbType.Int32).Value = ENG_ID;
                 cmd.Parameters.Add("AC_number", OracleDbType.Varchar2).Value = AC_NO;
                 cmd.Parameters.Add("P_NO", OracleDbType.Int32).Value = loggedInUser.PPNumber;
                 cmd.Parameters.Add("R_ID", OracleDbType.Int32).Value = loggedInUser.UserRoleID;
                 cmd.Parameters.Add("ENT_ID", OracleDbType.Int32).Value = loggedInUser.UserEntityID;
-                cmd.Parameters.Add("T_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                cmd.Parameters.Add("io_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
 
                 using (OracleDataReader rdr = cmd.ExecuteReader())
                     {
@@ -210,7 +214,7 @@ namespace AIS.Controllers
                         }
                     }
                 }
-            con.Dispose();
+
             return responseList;
             }
 
@@ -218,7 +222,7 @@ namespace AIS.Controllers
             {
             var sessionHandler = CreateSessionHandler();
 
-            var con = this.DatabaseConnection();
+            using var con = this.DatabaseConnection();
            
 
             List<AccountDocumentBiometSamplingModel> responseList = new List<AccountDocumentBiometSamplingModel>();
@@ -233,14 +237,16 @@ namespace AIS.Controllers
 
             using (OracleCommand cmd = con.CreateCommand())
                 {
-                cmd.CommandText = "pkg_sm.P_GET_ACCOUNT_DOC ";
+                cmd.CommandText = "pkg_sm.P_GET_ACCOUNT_DOC";
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                GuardAgainstDynamicSql(cmd);
                 cmd.Parameters.Clear();
                 cmd.Parameters.Add("AC_number", OracleDbType.Varchar2).Value = AC_NO;
                 cmd.Parameters.Add("P_NO", OracleDbType.Int32).Value = loggedInUser.PPNumber;
                 cmd.Parameters.Add("R_ID", OracleDbType.Int32).Value = loggedInUser.UserRoleID;
                 cmd.Parameters.Add("ENT_ID", OracleDbType.Int32).Value = loggedInUser.UserEntityID;
-                cmd.Parameters.Add("T_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                cmd.Parameters.Add("io_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
 
                 using (OracleDataReader rdr = cmd.ExecuteReader())
                     {
@@ -258,7 +264,7 @@ namespace AIS.Controllers
                         }
                     }
                 }
-            con.Dispose();
+
             return responseList;
             }
 
@@ -275,6 +281,8 @@ namespace AIS.Controllers
                     {
                     cmd.CommandText = "PKG_SM.P_GET_EXCEPTION_REPORT_DATA";
                     cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.BindByName = true;
+                    GuardAgainstDynamicSql(cmd);
 
                     cmd.Parameters.Add("P_R_ID", OracleDbType.Int64).Value = reportId;
                     cmd.Parameters.Add("P_ENG_ID", OracleDbType.Int64).Value = engId;
@@ -330,7 +338,7 @@ namespace AIS.Controllers
         public List<ListOfSamplesModel> GetListOfSamples(int ENG_ID)
             {
             var sessionHandler = CreateSessionHandler();
-            var con = this.DatabaseConnection();
+            using var con = this.DatabaseConnection();
             var loggedInUser = sessionHandler.GetUser();
             if (loggedInUser == null
                 || loggedInUser.UserEntityID.GetValueOrDefault() <= 0
@@ -344,14 +352,16 @@ namespace AIS.Controllers
                 {
                 cmd.CommandText = "pkg_sm.P_GET_SAMPLE";
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                GuardAgainstDynamicSql(cmd);
                 cmd.Parameters.Clear();
                 cmd.Parameters.Add("E_ID", OracleDbType.Int32).Value = ENG_ID;
                 cmd.Parameters.Add("P_NO", OracleDbType.Int32).Value = loggedInUser.PPNumber;
 
                 cmd.Parameters.Add("ENT_ID", OracleDbType.Int32).Value = loggedInUser.UserEntityID;
                 cmd.Parameters.Add("R_ID", OracleDbType.Int32).Value = loggedInUser.UserRoleID;
-                cmd.Parameters.Add("T_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-                OracleDataReader rdr = cmd.ExecuteReader();
+                cmd.Parameters.Add("io_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                using OracleDataReader rdr = cmd.ExecuteReader();
                 while (rdr.Read())
                     {
                     ListOfSamplesModel chk = new ListOfSamplesModel();
@@ -360,19 +370,19 @@ namespace AIS.Controllers
                     chk.SAMPLE_PERCENTAGE = rdr["SAMPLE_PERCENTAGE"].ToString();
                     chk.TOTAL_COUNT = rdr["samp_tot"].ToString();
                     chk.SAMPLE_COUNT = rdr["sample_final"].ToString();
-                    chk.LOAN_STATUS = rdr["sample_final"].ToString();
+                    chk.LOAN_STATUS = rdr["loan_status"].ToString();
                     chk.SAMPLE_INDICATOR = rdr["IND"].ToString();
                     list.Add(chk);
                     }
                 }
-            con.Dispose();
+
             return list;
             }
 
         public List<LoanCaseSampleModel> GetLoanSamples(string INDICATOR, int STATUS_ID, int ENG_ID, int SAMPLE_ID)
             {
             var sessionHandler = CreateSessionHandler();
-            var con = this.DatabaseConnection();
+            using var con = this.DatabaseConnection();
             var loggedInUser = sessionHandler.GetUser();
             if (loggedInUser == null
                 || loggedInUser.UserEntityID.GetValueOrDefault() <= 0
@@ -386,6 +396,8 @@ namespace AIS.Controllers
                 {
                 cmd.CommandText = "pkg_sm.P_GET_LOANS_SAMPLE";
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                GuardAgainstDynamicSql(cmd);
                 cmd.Parameters.Clear();
                 // cmd.Parameters.Add("IND", OracleDbType.Varchar2).Value = INDICATOR;
                 cmd.Parameters.Add("S_ID", OracleDbType.Varchar2).Value = SAMPLE_ID;
@@ -394,8 +406,8 @@ namespace AIS.Controllers
                 cmd.Parameters.Add("P_NO", OracleDbType.Int32).Value = loggedInUser.PPNumber;
                 cmd.Parameters.Add("R_ID", OracleDbType.Int32).Value = loggedInUser.UserRoleID;
                 cmd.Parameters.Add("ENT_ID", OracleDbType.Int32).Value = loggedInUser.UserEntityID;
-                cmd.Parameters.Add("T_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-                OracleDataReader rdr = cmd.ExecuteReader();
+                cmd.Parameters.Add("io_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                using OracleDataReader rdr = cmd.ExecuteReader();
                 while (rdr.Read())
                     {
                     LoanCaseSampleModel chk = new LoanCaseSampleModel();
@@ -414,14 +426,14 @@ namespace AIS.Controllers
                     }
 
                 }
-            con.Dispose();
+
             return list;
             }
 
         public List<LoanCaseSampleModel> GetLoanExceptions(string INDICATOR, int STATUS_ID, int ENG_ID)
             {
             var sessionHandler = CreateSessionHandler();
-            var con = this.DatabaseConnection();
+            using var con = this.DatabaseConnection();
             var loggedInUser = sessionHandler.GetUser();
             if (loggedInUser == null
                 || loggedInUser.UserEntityID.GetValueOrDefault() <= 0
@@ -435,6 +447,8 @@ namespace AIS.Controllers
                 {
                 cmd.CommandText = "pkg_sm.P_GET_LOANS_Exceptions";
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                GuardAgainstDynamicSql(cmd);
                 cmd.Parameters.Clear();
                 // cmd.Parameters.Add("IND", OracleDbType.Varchar2).Value = INDICATOR;
                 cmd.Parameters.Add("LStatus", OracleDbType.Int32).Value = STATUS_ID;
@@ -443,7 +457,7 @@ namespace AIS.Controllers
                 cmd.Parameters.Add("R_ID", OracleDbType.Int32).Value = loggedInUser.UserRoleID;
                 cmd.Parameters.Add("ENT_ID", OracleDbType.Int32).Value = loggedInUser.UserEntityID;
                 cmd.Parameters.Add("T_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-                OracleDataReader rdr = cmd.ExecuteReader();
+                using OracleDataReader rdr = cmd.ExecuteReader();
                 while (rdr.Read())
                     {
                     LoanCaseSampleModel chk = new LoanCaseSampleModel();
@@ -462,14 +476,14 @@ namespace AIS.Controllers
                     }
 
                 }
-            con.Dispose();
+
             return list;
             }
 
         public List<LoanCaseSampleDocumentsModel> GetLoanSamplesDocuments(int ENG_ID, string LOAN_DISB_ID)
             {
             var sessionHandler = CreateSessionHandler();
-            var con = this.DatabaseConnection();
+            using var con = this.DatabaseConnection();
             var loggedInUser = sessionHandler.GetUser();
             if (loggedInUser == null
                 || loggedInUser.UserEntityID.GetValueOrDefault() <= 0
@@ -483,6 +497,8 @@ namespace AIS.Controllers
                 {
                 cmd.CommandText = "pkg_sm.p_get_Loan_Documents";
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                GuardAgainstDynamicSql(cmd);
                 cmd.Parameters.Clear();
                 // cmd.Parameters.Add("IND", OracleDbType.Varchar2).Value = INDICATOR;
                 cmd.Parameters.Add("E_ID", OracleDbType.Varchar2).Value = ENG_ID;
@@ -490,8 +506,8 @@ namespace AIS.Controllers
                 cmd.Parameters.Add("P_NO", OracleDbType.Int32).Value = loggedInUser.PPNumber;
                 cmd.Parameters.Add("ENT_ID", OracleDbType.Int32).Value = loggedInUser.UserEntityID;
                 cmd.Parameters.Add("R_ID", OracleDbType.Int32).Value = loggedInUser.UserRoleID;
-                cmd.Parameters.Add("T_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-                OracleDataReader rdr = cmd.ExecuteReader();
+                cmd.Parameters.Add("io_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                using OracleDataReader rdr = cmd.ExecuteReader();
                 while (rdr.Read())
                     {
                     LoanCaseSampleDocumentsModel chk = new LoanCaseSampleDocumentsModel();
@@ -508,14 +524,23 @@ namespace AIS.Controllers
                     }
 
                 }
-            con.Dispose();
+
             return list;
             }
 
         public List<LoanCaseSampleDocumentsModel> GetLoanSamplesDocumentData(int IMAGE_ID)
             {
+            // Some installations still return a dummy cursor without IMAGEDATA.
+            static bool HasSampleImage(IDataRecord record)
+                {
+                for (var i = 0; i < record.FieldCount; i++)
+                    if (string.Equals(record.GetName(i), "IMAGEDATA", StringComparison.OrdinalIgnoreCase))
+                        return true;
+                return false;
+                }
+
             var sessionHandler = CreateSessionHandler();
-            var con = this.DatabaseConnection();
+            using var con = this.DatabaseConnection();
             var loggedInUser = sessionHandler.GetUser();
             if (loggedInUser == null
                 || loggedInUser.UserEntityID.GetValueOrDefault() <= 0
@@ -529,16 +554,18 @@ namespace AIS.Controllers
                 {
                 cmd.CommandText = "pkg_sm.p_get_Loan_Documents_image";
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                GuardAgainstDynamicSql(cmd);
                 cmd.Parameters.Clear();
                 // cmd.Parameters.Add("IND", OracleDbType.Varchar2).Value = INDICATOR;
                 cmd.Parameters.Add("image_ID", OracleDbType.Varchar2).Value = IMAGE_ID;
-                cmd.Parameters.Add("T_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-                OracleDataReader rdr = cmd.ExecuteReader();
+                cmd.Parameters.Add("io_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                using OracleDataReader rdr = cmd.ExecuteReader();
                 while (rdr.Read())
                     {
                     LoanCaseSampleDocumentsModel chk = new LoanCaseSampleDocumentsModel();
 
-                    if (rdr["imagedata"] != DBNull.Value)
+                    if (HasSampleImage(rdr) && rdr["imagedata"] != DBNull.Value)
                         {
                         byte[] imageBytes = (byte[])rdr["imagedata"];
                         chk.IMAGE_DATA = Convert.ToBase64String(imageBytes);
@@ -553,14 +580,14 @@ namespace AIS.Controllers
 
 
                 }
-            con.Dispose();
+
             return list;
             }
 
         public List<LoanCaseSampleTransactionsModel> GetLoanSamplesTransactions(int ENG_ID, string LOAN_DISB_ID)
             {
             var sessionHandler = CreateSessionHandler();
-            var con = this.DatabaseConnection();
+            using var con = this.DatabaseConnection();
             var loggedInUser = sessionHandler.GetUser();
             if (loggedInUser == null
                 || loggedInUser.UserEntityID.GetValueOrDefault() <= 0
@@ -574,14 +601,16 @@ namespace AIS.Controllers
                 {
                 cmd.CommandText = "pkg_sm.p_get_Loan_Transactions";
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                GuardAgainstDynamicSql(cmd);
                 cmd.Parameters.Clear();
                 cmd.Parameters.Add("E_ID", OracleDbType.Varchar2).Value = ENG_ID;
                 cmd.Parameters.Add("L_DISB_ID", OracleDbType.Varchar2).Value = LOAN_DISB_ID;
                 cmd.Parameters.Add("P_NO", OracleDbType.Int32).Value = loggedInUser.PPNumber;
                 cmd.Parameters.Add("ENT_ID", OracleDbType.Int32).Value = loggedInUser.UserEntityID;
                 cmd.Parameters.Add("R_ID", OracleDbType.Int32).Value = loggedInUser.UserRoleID;
-                cmd.Parameters.Add("T_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-                OracleDataReader rdr = cmd.ExecuteReader();
+                cmd.Parameters.Add("io_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                using OracleDataReader rdr = cmd.ExecuteReader();
                 while (rdr.Read())
                     {
                         LoanCaseSampleTransactionsModel chk = new LoanCaseSampleTransactionsModel
@@ -613,7 +642,7 @@ namespace AIS.Controllers
 
 
                 }
-            con.Dispose();
+
             return list;
             }
 
@@ -727,13 +756,15 @@ namespace AIS.Controllers
 
         public List<ExceptionMonitorModel> GetExceptionMonitorDetails(int engId)
             {
-            var con = this.DatabaseConnection();
+            using var con = this.DatabaseConnection();
             List<ExceptionMonitorModel> exceptionMonitors = new List<ExceptionMonitorModel>();
 
             using (OracleCommand cmd = con.CreateCommand())
                 {
                 cmd.CommandText = "PKG_SM.P_GET_EXCEPTION_MONITOR_DETAILS";
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                GuardAgainstDynamicSql(cmd);
                 cmd.Parameters.Clear();
                 cmd.Parameters.Add("P_ENG_ID", OracleDbType.Int32).Value = engId;
                 cmd.Parameters.Add("IO_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
@@ -759,7 +790,6 @@ namespace AIS.Controllers
                     }
                 }
 
-            con.Dispose();
             return exceptionMonitors;
             }
 
@@ -846,7 +876,7 @@ namespace AIS.Controllers
         public List<ListOfReportsModel> GetListOfreports(int ENG_ID)
             {
             var sessionHandler = CreateSessionHandler();
-            var con = this.DatabaseConnection();
+            using var con = this.DatabaseConnection();
             var loggedInUser = sessionHandler.GetUser();
             if (loggedInUser == null
                 || loggedInUser.UserEntityID.GetValueOrDefault() <= 0
@@ -860,13 +890,15 @@ namespace AIS.Controllers
                 {
                 cmd.CommandText = "pkg_sm.T_AU_EXCEPTION_REPORT";
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                GuardAgainstDynamicSql(cmd);
                 cmd.Parameters.Clear();
                 cmd.Parameters.Add("E_ID", OracleDbType.Int32).Value = ENG_ID;
                 cmd.Parameters.Add("P_NO", OracleDbType.Int32).Value = loggedInUser.PPNumber;
                 cmd.Parameters.Add("ENT_ID", OracleDbType.Int32).Value = loggedInUser.UserEntityID;
                 cmd.Parameters.Add("R_ID", OracleDbType.Int32).Value = loggedInUser.UserRoleID;
-                cmd.Parameters.Add("T_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-                OracleDataReader rdr = cmd.ExecuteReader();
+                cmd.Parameters.Add("io_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                using OracleDataReader rdr = cmd.ExecuteReader();
                 while (rdr.Read())
                     {
                     ListOfReportsModel chk = new ListOfReportsModel();
@@ -893,7 +925,7 @@ namespace AIS.Controllers
                     list.Add(chk);
                     }
                 }
-            con.Dispose();
+
             return list;
             }
 
