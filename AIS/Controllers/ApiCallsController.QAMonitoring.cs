@@ -14,6 +14,11 @@ namespace AIS.Controllers
         // referrer or button state, even if an operational grant is inherited.
         private static readonly HashSet<string> RestrictedQAOperations = new(StringComparer.OrdinalIgnoreCase)
         {
+            "Get_Working_Paper_Loan_Cases", "Add_Working_Paper_Loan_Cases",
+            "Get_Working_Paper_Voucher_Checking", "Add_Working_Paper_Voucher_Checking",
+            "Get_Working_Paper_Account_Opening", "Add_Working_Paper_Account_Opening",
+            "Get_Working_Paper_Fixed_Assets", "Add_Working_Paper_Fixed_Assets",
+            "Get_Working_Paper_Cash_Counter", "Add_Working_Paper_Cash_Counter",
             "regenerate_sample_of_loans", "regenerate_exception", "create_engagement_sample_data",
             "create_engagement_Exception_data", "add_exception_account_report", "save_exception_report_format",
             "update_exception_report_format", "save_observations", "save_observations_cau", "reply_observation",
@@ -50,7 +55,7 @@ namespace AIS.Controllers
                 row.ENG_ID == engagement.ToString(CultureInfo.InvariantCulture) &&
                 row.AUDIT_CLUSTER_ID == cluster.ToString(CultureInfo.InvariantCulture) &&
                 row.PERIOD_ID == period.ToString(CultureInfo.InvariantCulture));
-            return authorized ? null : Forbid();
+            return authorized && QAOwnsEngagement(engagement, cluster, period) ? null : Forbid();
         }
 
         [HttpGet]

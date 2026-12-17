@@ -1,0 +1,35 @@
+@{ var screen = ViewData["Screen"] as string; }
+ <input type="hidden" data-qa-endpoint="Clusters" value="@Url.Action("GetQAAuditClusters","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Periods" value="@Url.Action("GetQAAuditPeriods","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Engagements" value="@Url.Action("GetQAAuditEngagements","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Staff" value="@Url.Action("GetQAEligibleStaff","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Progress" value="@Url.Action("GetQAExerciseProgress","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Performance" value="@Url.Action("GetQAStaffPerformance","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Coverage" value="@Url.Action("GetQAClusterCoverage","ApiCalls")" />
+ @Html.AntiForgeryToken()
+ <input type="hidden" data-qa-endpoint="Sampling" value="@Url.Action("GetQASamples","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Exceptions" value="@Url.Action("GetQAExceptions","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="SampleDetails" value="@Url.Action("GetQASampleDetails","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="ExceptionDetails" value="@Url.Action("GetQAExceptionDetails","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Transactions" value="@Url.Action("GetQARecordTransactions","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Documents" value="@Url.Action("GetQARecordDocuments","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Document" value="@Url.Action("GetQARecordDocument","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="DraftObservations" value="@Url.Action("GetQADraftObservations","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="QualityObservations" value="@Url.Action("GetQAQualityObservations","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="DraftEvidence" value="@Url.Action("GetQADraftEvidence","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="QualityEvidence" value="@Url.Action("GetQAQualityEvidence","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="DraftDetails" value="@Url.Action("GetQADraftObservationDetails","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="QualityDetails" value="@Url.Action("GetQAQualityObservationDetails","ApiCalls")" />
+ <input type="hidden" data-qa-endpoint="Report" value="@Url.Action("GetQAReport","ApiCalls")" />
+ <h2>Quality Assurance — @screen</h2>
+ <nav class="nav mb-3" aria-label="Quality Assurance">
+ @foreach(var item in (ViewData["QaNavigation"] as System.Collections.Generic.List<string> ?? new System.Collections.Generic.List<string>())) {
+ <a class="nav-link" href="@Url.Action(item,"QualityAssurance")">@item</a>
+ }
+ </nav>
+ <p class="alert alert-info">Original audit records are read-only. Independent QA recording and supervisory decisions are pending database integration.</p>
+ <div class="row mb-3">
+ <label class="col-md-4">Audit Cluster<select id="qa-cluster" class="form-control"><option value="">Select cluster</option></select></label>
+ <label class="col-md-4">Audit Period<select id="qa-period" class="form-control" disabled><option value="">Select period</option></select></label>
+ <label class="col-md-4" hidden="@(screen == "Reports")">Audit Engagement<select id="qa-engagement" class="form-control" disabled><option value="">Select engagement</option></select></label>
+ </div>

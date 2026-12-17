@@ -1,0 +1,14 @@
+@{ ViewData["Title"] = "QA Assignment"; var screen = ViewData["Screen"] as string; }
+<div class="container-fluid" id="qa-workspace" data-screen="@screen">
+ @await Html.PartialAsync("_Selection")
+ <input type="hidden" data-qa-endpoint="Available" value="@Url.Action("GetQAAvailableEngagements","ApiCalls")" />
+ <div class="mb-3">
+ <button class="btn btn-outline-primary" data-operation="Available">Available engagements</button>
+ <button class="btn btn-outline-secondary" disabled title="Awaiting atomic database claim">Assign to Me</button>
+ <button class="btn btn-primary" data-operation="Mine">My assigned engagements</button>
+ </div>
+  <p id="qa-status" role="status" aria-live="polite"></p>
+ <div id="qa-results" class="table-responsive"></div>
+ <div data-qa-draft>@await Html.PartialAsync("_Workflow")</div>
+</div>
+<script src="~/js/quality-assurance.js" asp-append-version="true"></script>

@@ -1,3 +1,25 @@
+// QA mounts the read-only WORKING_PAPER step after engagement selection.
+window.mountQAWorkingPaper = function (host, engagement, read, table) {
+    host.dataset.engId = engagement;
+    const output = host.querySelector('[data-paper-results]');
+    let current = 0;
+    host.querySelectorAll('[data-paper]').forEach(button => {
+        button.onclick = async () => {
+            const version = ++current;
+            output.textContent = 'Loading…';
+            try {
+                const rows = await read(button.dataset.paper);
+                if (version !== current || !host.isConnected) return;
+                output.replaceChildren();
+                table(rows, button.textContent, output);
+            } catch (error) {
+                if (version === current) output.textContent = error.message;
+            }
+        };
+    });
+    host.querySelector('[data-paper="WORKING_PAPER"]').click();
+};
+
 (function () {
     var host = document.getElementById('fieldAuditWPaperReplica');
     if (!host) {

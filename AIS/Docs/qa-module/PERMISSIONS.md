@@ -1,15 +1,23 @@
-# QA API registration — architectural alignment
+# QA screen and API registration
 
-Dashboard page **469**, path `QualityAssurance/Dashboard`, is allocated and must remain unchanged. IDs 417/418 are retained. No additional page IDs have been allocated. Other six-screen menu registrations (Assignment, Review, Monitoring, Reports, Compliance) must use owner-approved existing/new IDs; their MVC actions enforce the resolved page grant. Do not infer GROUP_ID from ROLE_ID.
+| MVC path under QualityAssurance/ | Page grant | Access |
+|---|---|---|
+| Dashboard | 469 | Current officer assignments or authorized departmental scope |
+| Assignment | 469 | QA officer, including a Head acting on their own worklist |
+| Monitoring | 469 | Head only |
+| Review, Compliance | Existing resolved page | Retain legacy registration and require 469 for QA APIs |
+| Reports | Existing resolved page | Head plus 469 and selected report grants |
 
-All API rows below have CONTROLLER_NAME `ApiCalls`, HTTP_METHOD as shown, API_PATH `/ApiCalls/` followed by ACTION_NAME. Register each separately in the existing API master/role mapping framework. Prefix deployment virtual directory through IAS routing, not stored hardcoded URLs. PAGE_ID is the API's primary association; 469 is also required for 417/418 actions. Required role is 36 OR a role/group explicitly configured in the QA supervisor matrix; staff/performance/coverage additionally require supervisor authorization in PKG_QA. No Super User bypass.
+Keep Dashboard as the canonical 469 menu entry. Map Assignment and Monitoring as authorized routes under that page in IAS route permissions. No new IDs. Set server configuration `QualityAssurance:HeadPPNumber` only to the approved employee PP number, matching active T_QA_SUPERVISOR_ACCESS. Missing configuration denies Head access. Neither role nor group 36 confers supervision. Keep application and Oracle revocation synchronized.
+
+Register each verb and path separately. All original audit paths require GetQAExerciseProgress and current open ownership or approved Head scope. Include GetQAAuditEngagements for sampling, exceptions and all five Working Papers. Grant no operational Working Paper endpoints. POST requires antiforgery. 
 
 | ACTION_NAME | PAGE_ID | CONTROLLER_NAME | API_PATH | HTTP_METHOD | Role/group grant | Supervisory requirement |
 |---|---|---|---|---|---|---|
 | GetQAAuditClusters | 469 | ApiCalls | /ApiCalls/GetQAAuditClusters | GET | QA browse | No |
 | GetQAAuditPeriods | 469 | ApiCalls | /ApiCalls/GetQAAuditPeriods | GET | QA browse | No |
 | GetQAAuditEngagements | 469 | ApiCalls | /ApiCalls/GetQAAuditEngagements | GET | QA browse | No |
-| GetQAEligibleStaff | 469 | ApiCalls | /ApiCalls/GetQAEligibleStaff | GET | Assignment/report/monitor supervisor groups only | Yes, package enforced |
+| GetQAEligibleStaff | 469 | ApiCalls | /ApiCalls/GetQAEligibleStaff | GET | Head only | Yes, package enforced |
 | GetQAExerciseProgress | 469 | ApiCalls | /ApiCalls/GetQAExerciseProgress | GET | QA officer assigned exercises or supervisor | Package restricts officers to current assignments |
 | GetQAStaffPerformance | 469 | ApiCalls | /ApiCalls/GetQAStaffPerformance | GET | Monitoring/report supervisor groups only | Yes, package enforced |
 | GetQAClusterCoverage | 469 | ApiCalls | /ApiCalls/GetQAClusterCoverage | GET | Monitoring/report supervisor groups only | Yes, package enforced |
@@ -19,7 +27,7 @@ All API rows below have CONTROLLER_NAME `ApiCalls`, HTTP_METHOD as shown, API_PA
 | GetQADraftObservationDetails | 417 | ApiCalls | /ApiCalls/GetQADraftObservationDetails | GET | QA browse + 417 + 469 | No implicit supervisor grant |
 | GetQAQualityObservations | 418 | ApiCalls | /ApiCalls/GetQAQualityObservations | GET | QA browse + 418 + 469 | No implicit supervisor grant |
 | GetQAQualityObservationDetails | 418 | ApiCalls | /ApiCalls/GetQAQualityObservationDetails | GET | QA browse + 418 + 469 | No implicit supervisor grant |
-| GetQAReport | 469 | ApiCalls | /ApiCalls/GetQAReport | GET | Approved reporting groups plus selected underlying API grant | Performance/Coverage require supervisor; Progress/Pending use exercise scope |
+| GetQAReport | 469 | ApiCalls | /ApiCalls/GetQAReport | GET | Approved reporting groups plus selected underlying API grant | Head only |
 | GetQASamples | 469 | ApiCalls | /ApiCalls/GetQASamples | GET | QA browse + engagement grant | No implicit supervisor grant |
 | GetQAExceptions | 469 | ApiCalls | /ApiCalls/GetQAExceptions | GET | QA browse + engagement grant | No implicit supervisor grant |
 | GetQASampleDetails | 469 | ApiCalls | /ApiCalls/GetQASampleDetails | GET | Sample list + engagement grant | No implicit supervisor grant |
@@ -29,8 +37,15 @@ All API rows below have CONTROLLER_NAME `ApiCalls`, HTTP_METHOD as shown, API_PA
 | GetQARecordDocument | 469 | ApiCalls | /ApiCalls/GetQARecordDocument | POST | Documents + parent list + detail + engagement grant | No implicit supervisor grant |
 | GetQADraftEvidence | 417 | ApiCalls | /ApiCalls/GetQADraftEvidence | GET | 469 + 417 + Draft list and detail | No implicit supervisor grant |
 | GetQAQualityEvidence | 418 | ApiCalls | /ApiCalls/GetQAQualityEvidence | GET | 469 + 418 + Quality list and detail | No implicit supervisor grant |
+| GetQAAvailableEngagements | 469 | ApiCalls | /ApiCalls/GetQAAvailableEngagements | GET | QA self-assignment | Eligible metadata only, disabled by default |
+| ClaimQAEngagement | 469 | ApiCalls | /ApiCalls/ClaimQAEngagement | POST | Reserve only, disabled (503) | Self only |
+| GetQAWorkingPaperLoanCases | 469 | ApiCalls | /ApiCalls/GetQAWorkingPaperLoanCases | GET | QA browse + engagement grant | Scoped read |
+| GetQAWorkingPaperVoucherChecking | 469 | ApiCalls | /ApiCalls/GetQAWorkingPaperVoucherChecking | GET | QA browse + engagement grant | Scoped read |
+| GetQAWorkingPaperAccountOpening | 469 | ApiCalls | /ApiCalls/GetQAWorkingPaperAccountOpening | GET | QA browse + engagement grant | Scoped read |
+| GetQAWorkingPaperFixedAssets | 469 | ApiCalls | /ApiCalls/GetQAWorkingPaperFixedAssets | GET | QA browse + engagement grant | Scoped read |
+| GetQAWorkingPaperCashCounter | 469 | ApiCalls | /ApiCalls/GetQAWorkingPaperCashCounter | GET | QA browse + engagement grant | Scoped read |
 
-The last nine rows are new. The engagement grant means GetQAAuditEngagements. The parent list and detail are the matching sample or exception actions. Checking details require their corresponding list grant. Keep the four checking actions active. The removed All tab no longer calls GetQAAuditObservations or GetQAObservationDetails. Retain both registrations and actions pending database owner approval. Do not grant operational regeneration, editing, settlement, evidence modification, submission or legacy unscoped reads to QA. See [the operational matrix](OPERATIONAL_REVIEW.md) for source page IDs, methods, inputs and required Oracle amendments.
+ The engagement grant means GetQAAuditEngagements. The parent list and detail are the matching sample or exception actions. Checking details require their corresponding list grant. Keep the four checking actions active. The removed All tab no longer calls GetQAAuditObservations or GetQAObservationDetails. Retain both registrations and actions pending database owner approval. Do not grant operational regeneration, editing, settlement, evidence modification, submission or legacy unscoped reads to QA. See [the operational matrix](OPERATIONAL_REVIEW.md) for source page IDs, methods, inputs and required Oracle amendments.
 
 All reads require active authenticated session, entity 113172, cached page and API grants, and valid role/group context. PKG_QA derives role and scope from P_USER_ID/P_SESSION_ID, enforces approved supervisory configuration and jurisdiction under 112243. No client identity arguments are accepted. The app directly checks cached grants to avoid legacy permission-service Super User shortcuts.
 

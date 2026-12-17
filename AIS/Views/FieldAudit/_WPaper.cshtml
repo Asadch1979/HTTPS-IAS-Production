@@ -1,5 +1,22 @@
 @model AIS.Models.FieldAuditWorkflow.FieldAuditGridReplicaViewModel
 
+@if (ViewData["QaWorkingPaper"] is true && Model.IsReadOnly)
+{
+    <section data-qa-paper="WORKING_PAPER" class="mb-3">
+    @foreach (var paper in new[] {
+        ("WORKING_PAPER","Loan Case File","LoanCases"),
+        ("WP_VOUCHER","Voucher Checking","VoucherChecking"),
+        ("WP_ACCOUNT_OPENING","Account Opening","AccountOpening"),
+        ("WP_FIXED_ASSETS","Fixed Assets","FixedAssets"),
+        ("WP_CASH_COUNT","Cash Count","CashCounter") })
+    {
+        <button type="button" class="btn btn-outline-secondary m-1" data-paper="@paper.Item1"
+                data-qa-endpoint="@paper.Item1" value="@Url.Action("GetQAWorkingPaper" + paper.Item3, "ApiCalls")">@paper.Item2</button>
+    }
+    <div data-paper-results class="table-responsive"></div>
+    </section>
+    return;
+}
 <div class="row mt-1">
     <div class="col-md-12 mt-2">
         <h4 style="display:block;color:#be0e43">Working Paper for Loan Case File</h4>

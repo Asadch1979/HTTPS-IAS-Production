@@ -27,12 +27,52 @@ namespace AIS.Controllers
             return null;
         }
 
+        private bool QAHead => QualityAssuranceController.IsHead(sessionHandler.GetUserOrThrow(), HttpContext.RequestServices);
+
+        private bool QAMine(QAExerciseProgressModel row)
+        {
+            var employee = sessionHandler.GetUserOrThrow().PPNumber;
+            return !string.IsNullOrWhiteSpace(employee) && employee == row.ASSIGNED_TO_PPNO &&
+                (row.EXERCISE_STATUS is "ASSIGNED" or "IN_PROGRESS" or "SUBMITTED_FOR_REVIEW" or "REFERRED_BACK");
+        }
+
+        private bool QAOwnsEngagement(long? engagement, long? cluster = null, long? period = null)
+        {
+            if (!(engagement > 0) || !HasQARead(nameof(GetQAExerciseProgress))) return false;
+            return QAHead || dBConnection.GetQAExerciseProgress(cluster, period)
+                .Any(row => row.ENG_ID == engagement.Value.ToString(CultureInfo.InvariantCulture) && QAMine(row));
+        }
+
+        [HttpGet]
+        public IActionResult GetQAAvailableEngagements(long? cluster, long? period)
+        {
+            var denied = CheckQAAccess();
+            if (denied != null) return denied;
+            if (cluster <= 0 || period <= 0) return BadRequest();
+            if (HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()
+                ["QualityAssurance:AvailableReadEnabled"] != "true") return StatusCode(503);
+            return Json(dBConnection.GetQAAvailableEngagements(cluster, period));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public IActionResult ClaimQAEngagement([FromForm] QaAssignmentInput input)
+        {
+            var denied = CheckQAAccess();
+            if (denied != null) return denied;
+            if (input == null || input.EngagementId <= 0) return BadRequest();
+            return StatusCode(503, "Atomic self-assignment is pending PKG_QA integration.");
+        }
+
         [HttpGet]
         public IActionResult GetQAAuditClusters()
         {
             var denied = CheckQAAccess();
             if (denied != null) return denied;
-            return Json(dBConnection.GetQAAuditClusters());
+            var clusters = dBConnection.GetQAAuditClusters();
+            if (QAHead) return Json(clusters);
+            if (!HasQARead(nameof(GetQAExerciseProgress))) return Forbid();
+            var ids = dBConnection.GetQAExerciseProgress(null, null).Where(QAMine).Select(x => x.AUDIT_CLUSTER_ID).ToHashSet();
+            return Json(clusters.Where(x => ids.Contains(x.AUDIT_CLUSTER_ID)).ToList());
         }
         [HttpGet]
         public IActionResult GetQAAuditPeriods(long? cluster)
@@ -40,7 +80,16 @@ namespace AIS.Controllers
             var denied = CheckQAAccess();
             if (denied != null) return denied;
             if (!(cluster > 0)) return BadRequest();
-            return Json(dBConnection.GetQAAuditPeriods(cluster));
+            var periods = dBConnection.GetQAAuditPeriods(cluster);
+            if (QAHead) return Json(periods);
+            if (!HasQARead(nameof(GetQAExerciseProgress))) return Forbid();
+            var mine = dBConnection.GetQAExerciseProgress(cluster, null).Where(QAMine).ToLookup(x => x.PERIOD_ID);
+            return Json(periods.Where(x => mine.Contains(x.PERIOD_ID)).Select(x => new QAAuditPeriodModel
+            {
+                PERIOD_ID = x.PERIOD_ID, AUDIT_PERIOD = x.AUDIT_PERIOD,
+                AUDIT_CLUSTER_ID = x.AUDIT_CLUSTER_ID, AUDIT_CLUSTER = x.AUDIT_CLUSTER,
+                ELIGIBLE_ENGAGEMENTS = mine[x.PERIOD_ID].Select(row => row.ENG_ID).Distinct().Count()
+            }).ToList());
         }
         [HttpGet]
         public IActionResult GetQAAuditEngagements(long? cluster, long? period)
@@ -48,28 +97,35 @@ namespace AIS.Controllers
             var denied = CheckQAAccess();
             if (denied != null) return denied;
             if (!(cluster > 0) || !(period > 0)) return BadRequest();
-            return Json(dBConnection.GetQAAuditEngagements(cluster, period));
+            if (!HasQARead(nameof(GetQAExerciseProgress))) return Forbid();
+            var eligible = dBConnection.GetQAAuditEngagements(cluster, period);
+            if (QAHead) return Json(eligible);
+            var mine = dBConnection.GetQAExerciseProgress(cluster, period).Where(QAMine).Select(x => x.ENG_ID).ToHashSet();
+            return Json(eligible.Where(x => mine.Contains(x.ENG_ID)).ToList());
         }
         [HttpGet]
         public IActionResult GetQAEligibleStaff()
         {
             var denied = CheckQAAccess();
             if (denied != null) return denied;
+            if (!QAHead) return Forbid();
             return Json(dBConnection.GetQAEligibleStaff());
         }
         [HttpGet]
-        public IActionResult GetQAExerciseProgress(long? cluster, long? period)
+        public IActionResult GetQAExerciseProgress(long? cluster, long? period, bool mine = false)
         {
             var denied = CheckQAAccess();
             if (denied != null) return denied;
             if (cluster <= 0 || period <= 0) return BadRequest();
-            return Json(dBConnection.GetQAExerciseProgress(cluster, period));
+            var rows = dBConnection.GetQAExerciseProgress(cluster, period);
+            return Json(!mine && QAHead ? rows : rows.Where(QAMine).ToList());
         }
         [HttpGet]
         public IActionResult GetQAStaffPerformance(long? cluster, long? period)
         {
             var denied = CheckQAAccess();
             if (denied != null) return denied;
+            if (!QAHead) return Forbid();
             if (cluster <= 0 || period <= 0) return BadRequest();
             return Json(dBConnection.GetQAStaffPerformance(cluster, period));
         }
@@ -78,6 +134,7 @@ namespace AIS.Controllers
         {
             var denied = CheckQAAccess();
             if (denied != null) return denied;
+            if (!QAHead) return Forbid();
             if (cluster <= 0 || period <= 0) return BadRequest();
             return Json(dBConnection.GetQAClusterCoverage(cluster, period));
         }
@@ -92,6 +149,7 @@ namespace AIS.Controllers
         {
             var denied = CheckQAAccess(page);
             if (denied != null) return denied;
+            if (!QAOwnsEngagement(engagement)) return Forbid();
             if (!(engagement > 0)) return BadRequest();
             if (page != 0)
             {
@@ -141,6 +199,7 @@ namespace AIS.Controllers
         {
             var denied = CheckQAAccess(page);
             if (denied != null) return denied;
+            if (!QAOwnsEngagement(engagement)) return Forbid();
             if (!(engagement > 0) || !(observation > 0)) return BadRequest();
             if (page != 0)
             {
@@ -183,6 +242,7 @@ namespace AIS.Controllers
         {
             var denied = CheckQAAccess(page);
             if (denied != null) return denied;
+            if (!QAOwnsEngagement(engagement)) return Forbid();
             if (engagement <= 0 || observation <= 0 || string.IsNullOrWhiteSpace(fileId)) return BadRequest();
             if (!HasQARead(page == 417 ? nameof(GetQADraftObservationDetails) : nameof(GetQAQualityObservationDetails))
                 || !CanReadQACheckingRow(page, engagement, observation)
@@ -198,6 +258,7 @@ namespace AIS.Controllers
         {
             var denied = CheckQAAccess();
             if (denied != null) return denied;
+            if (!QAHead) return Forbid();
             if (cluster <= 0 || period <= 0 || (format != "html" && format != "pdf" && format != "excel")) return BadRequest();
             string underlying = code switch
             {
@@ -218,6 +279,46 @@ namespace AIS.Controllers
             if (format == "pdf") return File(QaReports.Pdf(report), "application/pdf", "QA-" + code + ".pdf");
             if (format == "excel") return File(QaReports.Excel(report), "application/vnd.ms-excel", "QA-" + code + ".xls");
             return PartialView("~/Views/QualityAssurance/_Report.cshtml", report);
+        }
+
+        [HttpGet]
+        public IActionResult GetQAWorkingPaperLoanCases(long cluster, long period, int engagement)
+        {
+            var denied = CheckQAMonitoring(cluster, period, engagement);
+            if (denied != null) return denied;
+            return Json(dBConnection.GetWorkingPaperLoanCases(engagement.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        [HttpGet]
+        public IActionResult GetQAWorkingPaperVoucherChecking(long cluster, long period, int engagement)
+        {
+            var denied = CheckQAMonitoring(cluster, period, engagement);
+            if (denied != null) return denied;
+            return Json(dBConnection.GetWorkingPaperVoucherChecking(engagement.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        [HttpGet]
+        public IActionResult GetQAWorkingPaperAccountOpening(long cluster, long period, int engagement)
+        {
+            var denied = CheckQAMonitoring(cluster, period, engagement);
+            if (denied != null) return denied;
+            return Json(dBConnection.GetWorkingPaperAccountOpening(engagement.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        [HttpGet]
+        public IActionResult GetQAWorkingPaperFixedAssets(long cluster, long period, int engagement)
+        {
+            var denied = CheckQAMonitoring(cluster, period, engagement);
+            if (denied != null) return denied;
+            return Json(dBConnection.GetWorkingPaperFixedAssets(engagement.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        [HttpGet]
+        public IActionResult GetQAWorkingPaperCashCounter(long cluster, long period, int engagement)
+        {
+            var denied = CheckQAMonitoring(cluster, period, engagement);
+            if (denied != null) return denied;
+            return Json(dBConnection.GetWorkingPaperCashCounter(engagement.ToString(CultureInfo.InvariantCulture)));
         }
     }
 }
