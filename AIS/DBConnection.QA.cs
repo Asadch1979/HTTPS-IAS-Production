@@ -97,15 +97,22 @@ namespace AIS.Controllers
         }
 
         public List<QAAuditEngagementModel> GetQAAuditEngagements(long? cluster, long? period)
+            => ReadQAEngagements(cluster, period, false);
+
+        public List<QAAuditEngagementModel> GetQAAvailableEngagements(long? cluster, long? period)
+            => ReadQAEngagements(cluster, period, true);
+
+        private List<QAAuditEngagementModel> ReadQAEngagements(long? cluster, long? period, bool available)
         {
+            var procedure = available ? "PKG_QA.P_GET_AVAILABLE_ENGAGEMENTS" : "PKG_QA.P_GET_ENGAGEMENTS";
             var user = RequireQAUser();
-            return ExecuteQARead("PKG_QA.P_GET_ENGAGEMENTS", () =>
+            return ExecuteQARead(procedure, () =>
             {
                 using var connection = DatabaseConnection();
                 using var command = connection.CreateCommand();
                 command.BindByName = true;
                 command.CommandType = CommandType.StoredProcedure;
-                command.CommandText = "PKG_QA.P_GET_ENGAGEMENTS";
+                command.CommandText = procedure;
                 GuardAgainstDynamicSql(command);
                 command.Parameters.Add("P_USER_ID", OracleDbType.Int32).Value = user.ID;
                 command.Parameters.Add("P_SESSION_ID", OracleDbType.Varchar2).Value = user.SessionId;

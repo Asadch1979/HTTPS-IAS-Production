@@ -1,52 +1,11 @@
 @{ ViewData["Title"] = "Quality Assurance"; var screen = ViewData["Screen"] as string; }
 <div class="container-fluid" id="qa-workspace" data-screen="@screen">
- <input type="hidden" data-qa-endpoint="Clusters" value="@Url.Action("GetQAAuditClusters","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Periods" value="@Url.Action("GetQAAuditPeriods","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Engagements" value="@Url.Action("GetQAAuditEngagements","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Staff" value="@Url.Action("GetQAEligibleStaff","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Progress" value="@Url.Action("GetQAExerciseProgress","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Performance" value="@Url.Action("GetQAStaffPerformance","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Coverage" value="@Url.Action("GetQAClusterCoverage","ApiCalls")" />
- @Html.AntiForgeryToken()
- <input type="hidden" data-qa-endpoint="Sampling" value="@Url.Action("GetQASamples","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Exceptions" value="@Url.Action("GetQAExceptions","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="SampleDetails" value="@Url.Action("GetQASampleDetails","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="ExceptionDetails" value="@Url.Action("GetQAExceptionDetails","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Transactions" value="@Url.Action("GetQARecordTransactions","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Documents" value="@Url.Action("GetQARecordDocuments","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Document" value="@Url.Action("GetQARecordDocument","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="DraftObservations" value="@Url.Action("GetQADraftObservations","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="QualityObservations" value="@Url.Action("GetQAQualityObservations","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="DraftEvidence" value="@Url.Action("GetQADraftEvidence","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="QualityEvidence" value="@Url.Action("GetQAQualityEvidence","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="DraftDetails" value="@Url.Action("GetQADraftObservationDetails","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="QualityDetails" value="@Url.Action("GetQAQualityObservationDetails","ApiCalls")" />
- <input type="hidden" data-qa-endpoint="Report" value="@Url.Action("GetQAReport","ApiCalls")" />
- <h2>Quality Assurance — @screen</h2>
- <nav class="nav mb-3" aria-label="Quality Assurance">
- @foreach(var item in (ViewData["QaNavigation"] as System.Collections.Generic.List<string> ?? new System.Collections.Generic.List<string>())) {
- <a class="nav-link" href="@Url.Action(item,"QualityAssurance")">@item</a>
- }
- </nav>
- <p class="alert alert-info">Original audit records are read-only. Independent QA recording and supervisory decisions are pending database integration.</p>
- <div class="row mb-3">
- <label class="col-md-4">Audit Cluster<select id="qa-cluster" class="form-control"><option value="">Select cluster</option></select></label>
- <label class="col-md-4">Audit Period<select id="qa-period" class="form-control" disabled><option value="">Select period</option></select></label>
- <label class="col-md-4" hidden="@(screen == "Monitoring" || screen == "Reports")">Audit Engagement<select id="qa-engagement" class="form-control" disabled><option value="">Select engagement</option></select></label>
- </div>
+ @await Html.PartialAsync("_Selection")
  @if(screen == "Dashboard" || screen == "Review") {
  <div class="nav mb-3" aria-label="Review steps">
  @foreach(var step in new[]{"Sampling","Exception Reports","Working Papers","Observations","Risk Register","Final Report"}) {
  <button type="button" class="btn btn-outline-primary m-1" data-step="@step">@step</button>
  }
- </div>
- }
- @if(screen == "Assignment") {
- <div class="mb-3">
- <button class="btn btn-outline-primary" data-operation="Progress">QA Exercises</button>
- <button class="btn btn-outline-primary" data-operation="Performance">Staff Performance</button>
- <button class="btn btn-outline-primary" data-operation="Coverage">Audit Coverage</button>
- <button class="btn btn-outline-primary" data-operation="Staff">Eligible QA Officers</button>
  </div>
  }
  @foreach(var area in new[]{"WorkingPapers","Risk","FinalReport"}) {
@@ -60,17 +19,6 @@
  <button type="button" class="btn btn-outline-primary" data-observation-tab="Quality" data-bo-step="CHECKING_QUALITY_REVIEW">Checking of Quality Review</button>
  }
  </div>
- @if(screen == "Monitoring") {
- <div class="mb-3">
- <button class="btn btn-outline-primary" data-monitor="Overview">At a Glance</button>
- <button class="btn btn-outline-primary" data-operation="Performance">QA Staff Performance</button>
- <button class="btn btn-outline-primary" data-operation="Progress">QA Exercises</button>
- <button class="btn btn-outline-primary" data-monitor="Findings">QA Observations</button>
- <button class="btn btn-outline-primary" data-operation="Coverage">Audit Coverage</button>
- </div>
- <label>Find QA Officer<input id="qa-officer-search" class="form-control" type="search" placeholder="Search employee name or PP Number" /></label><label>QA Officer<select id="qa-officer-filter" class="form-control"><option value="">All officers</option></select></label>
- <p>Officer filtering applies to exercise/staff rows; coverage remains cluster-and-period based.</p>
- }
  @if(screen == "Reports") {
 <label>Find QA Officer<input id="qa-officer-search" class="form-control" type="search" placeholder="Search employee name or PP Number" /></label><label>QA Officer<select id="qa-officer-filter" class="form-control"><option value="">All officers</option></select></label>
   <label>Available report<select id="qa-report-code" class="form-control"><option value="Performance">QA Officer-wise Performance</option><option value="Coverage">Audit Cluster-wise QA Coverage</option><option value="Progress">QA Exercise Progress</option><option value="Pending">Pending and Overdue QA Exercises</option></select></label>
@@ -88,17 +36,11 @@
    <div class="table-responsive" id="qa-detail"></div>
  </dialog>
  }
- @if(screen != "Reports" && screen != "Monitoring") { <div data-qa-draft>@await Html.PartialAsync("_Workflow")</div> }
+ @if(screen == "Compliance") { <div data-qa-draft>@await Html.PartialAsync("_Compliance")</div> }
 </div>
 @if(screen == "Dashboard" || screen == "Review") {
  <script src="~/js/fieldaudit-bo-dashboard.js" asp-append-version="true"></script>
+ <script src="~/js/fieldAudit/wpaperReplica.js" asp-append-version="true"></script>
  <script src="~/js/qa-operational-review.js" asp-append-version="true"></script>
 }
 <script src="~/js/quality-assurance.js" asp-append-version="true"></script>
-
-
-
-
-
-
-

@@ -1,6 +1,27 @@
 # PKG_QA integration contracts — application handoff
 
-This document replaces earlier drafts. It proposes interfaces, not deployed database functionality. No SQL is supplied or changed. The nine supplied read procedures remain authoritative as defined in qa_db_design/03_pkg_qa_DRAFT.sql. New procedures below are disabled/unimplemented adapters until owner approval and deployment; do not call them based merely on configuration. Production source definitions must be verified by the owner. Where a physical source is not established, that is explicitly identified rather than inventing a table.
+This document replaces earlier drafts. It proposes interfaces, not deployed database functionality. No SQL is supplied or changed. Preserve the existing read signatures in qa_db_design/03_pkg_qa_DRAFT.sql and amend their authorization as specified below. New procedures below are disabled/unimplemented adapters until owner approval and deployment; do not call them based merely on configuration. Production source definitions must be verified by the owner. Where a physical source is not established, that is explicitly identified rather than inventing a table.
+
+## Self-assignment revision
+
+These requirements supersede supervisor allocation and unrestricted browsing in earlier documents. All procedures use the common session inputs below. Retire P_ASSIGN_EXERCISE. Keep transactions disabled until the database and corresponding application adapters are approved. ClaimQAEngagement currently returns 503 after authorization. No successful write is simulated.
+
+| PKG_QA read | Extra inputs | Output and access |
+|---|---|---|
+| P_GET_AVAILABLE_ENGAGEMENTS | P_CLUSTER_ID, P_PERIOD_ID nullable NUMBER | IO_CURSOR matching P_GET_ENGAGEMENTS with eligible metadata only. Exclude every prior exercise including cancelled and completed. Enable QualityAssurance:AvailableReadEnabled only with literal true after approval. |
+| P_GET_MY_EXERCISES | Same nullable filters | IO_CURSOR matching V_QA_EXERCISE_PROGRESS, current active assignments of session PP only |
+| P_GET_DEPARTMENT_EXERCISES | Same plus nullable P_OFFICER_PPNO and P_ENG_ID NUMBER | Same projection including history, Head only |
+| P_GET_EXERCISE | P_QA_ID NUMBER | Header, steps, findings and history detailed below, owner or Head |
+| P_GET_DEPARTMENT_MONITORING | Department filters plus P_SECTION VARCHAR2 | Head only. IO_CURSOR by section. OVERVIEW returns eligible, reviewed, pending, submitted, overdue and finding counts. STAFF and COVERAGE use existing performance and coverage projections. EXERCISES, PENDING and OVERDUE use progress rows. FINDINGS uses independent finding list. |
+
+The application currently uses P_GET_EXERCISE_PROGRESS for both lists and selected summary. Preserve its cursor and enforce the same scope. Pending review means SUBMITTED_FOR_REVIEW. Overdue excludes terminal rows and requires a passed target date. Keep coverage denominators at cluster and period grain. Restrict V_QA_EXERCISE_PROGRESS to one current assignment per exercise and retain historical attribution separately. Update staff and coverage views to avoid double counting on reassignment. Scope P_GET_AUDIT_CLUSTERS, P_GET_AUDIT_PERIODS and P_GET_ENGAGEMENTS by current ownership or active Head authorization. Availability has a separate population.
+
+### Required transaction and authorization changes
+
+1. Resolve session employee and validate entity, officer grant and FAD scope again inside each transaction. Lock a stable parent engagement row before checking eligibility and all QA history. A lock on an absent assignment cannot serialize first claims. Reject prior exercises, including terminal states. Any future repeat requires a separate approved single-use authorization and independent history. No repeat flag is accepted.
+2. Generate QA_ID by sequence or identity. Insert T_QA_EXERCISE with ASSIGNED, version 1 and policy target date. Add a unique active ENG_ID constraint covering all four open states. Insert T_QA_EXERCISE_ASSIGNMENT with both actors from session, database timestamp and null ENDED_ON. Require one open assignment per QA_ID. Seed six unique QA_ID/STEP_ID rows for Sampling, Exceptions, Working Papers, Observations, Risk Register and Final Report. Append immutable history. Commit together or roll back entirely. Map duplicate, stale and lost claim conflicts to HTTP 409 and refresh availability.
+3. Lock exercise and current assignment in consistent order. Compare version, owner and allowed transition before every write. Increase version and record before/after state, actor, timestamp and reason. Reassignment closes the old interval and opens a new eligible officer interval atomically, retaining QA_ID and prior authors. Referral retains the current officer. Close open intervals on completion or cancellation. Reject self-review by current or previous assignees, initiators and contributors even after reassignment. Require independent approved Head and remarks for decisions.
+4. Replace eligibility-only REQUIRE_ENGAGEMENT with a session-bound ownership or active supervisor check. Apply it to observations, evidence, progress, history and all nested source records. Recheck ownership inside operational read procedures using trusted session context or dedicated PKG_QA wrappers to close the gap between controller checks and source reads. The existing AR loan, voucher, account, asset and cash readers and sampling/exception readers require this database enforcement before production activation. Never grant operational writes. Database objects have not been changed.
 
 ## Common signature and data rules
 
@@ -63,7 +84,7 @@ All procedures below are PKG_QA and include Identity. Versions and IDs are NUMBE
 
 | Procedure | Additional IN parameters | OUT parameters | Rules and application dependency |
 |---|---|---|---|
-| P_ASSIGN_EXERCISE | P_ENG_ID NUMBER, P_ASSIGNEE_PPNO NUMBER, P_TARGET_DATE DATE, P_REMARKS CLOB, P_REPEAT_REASON CLOB nullable | O_QA_ID NUMBER, O_VERSION NUMBER | Supervisor, eligible staff, duplicate active protection; authorized repeat requires reason. Assignment / Assign, GetQa assignment adapter |
+| P_CLAIM_ENGAGEMENT | P_ENG_ID NUMBER | O_QA_ID NUMBER, O_VERSION NUMBER | Authenticated officer only. No client assignee or repeat override. |
 | P_REASSIGN_EXERCISE | P_QA_ID NUMBER, P_VERSION NUMBER, P_ASSIGNEE_PPNO NUMBER, P_REASON CLOB | O_VERSION NUMBER | Supervisor, mandatory reason, preserve assignment history, no completed edits. Reassign adapter |
 | P_SAVE_REVIEW_STEP | P_QA_ID NUMBER, P_STEP_ID NUMBER, P_VERSION NUMBER, P_STATUS_CODE VARCHAR2, P_REMARKS CLOB, P_NA_REASON CLOB nullable | O_VERSION NUMBER | Assigned reviewer, NOT_STARTED/IN_PROGRESS/COMPLETED/NOT_APPLICABLE; N/A requires reason, unapproved N/A not excluded. SaveStep adapter |
 | P_APPROVE_NA | P_QA_ID NUMBER, P_STEP_ID NUMBER, P_VERSION NUMBER, P_APPROVED CHAR, P_REMARKS CLOB | O_VERSION NUMBER, O_DECISION_ID NUMBER | Independent supervisor; reject maker; record decision and reason. ApproveNotApplicable adapter |

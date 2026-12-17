@@ -19,10 +19,14 @@ namespace AIS.Models.QualityAssurance
  public sealed class QaAssignmentInput
  {
   [Range(1,long.MaxValue)] public long EngagementId { get; set; }
+ }
+ public sealed class QaReassignmentInput
+ {
+  [Range(1,long.MaxValue)] public long Version { get; set; }
   [Required] public string Assignee { get; set; }
   [Required] public System.DateTime? TargetDate { get; set; }
   public string Remarks { get; set; }
-  public long? QaId { get; set; }
-  public string ReassignmentReason { get; set; }
+  [Range(1,long.MaxValue)] public long QaId { get; set; }
+  [Required] public string ReassignmentReason { get; set; }
  }
 }

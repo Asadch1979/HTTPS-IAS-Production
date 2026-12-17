@@ -1,0 +1,8 @@
+@{ ViewData["Title"] = "QA Monitoring"; var screen = ViewData["Screen"] as string; }
+<div class="container-fluid" id="qa-workspace" data-screen="@screen">
+ @await Html.PartialAsync("_Selection")
+ @await Html.PartialAsync("_Department")
+ <p id="qa-status" role="status" aria-live="polite"></p>
+ <div id="qa-results" class="table-responsive"></div>
+</div>
+<script src="~/js/quality-assurance.js" asp-append-version="true"></script>
