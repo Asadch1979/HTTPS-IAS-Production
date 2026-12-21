@@ -1,0 +1,209 @@
+@using System.Data
+@using System
+@using System.Collections.Generic
+@model AIS.AuditPlan.Assessment
+@{
+    ViewData["Title"] = "Annual audit planning";
+    var t = Model.Data.Tables;
+    var offices = t[0].Rows.Cast<DataRow>();
+    var office = offices.FirstOrDefault(x => Convert.ToInt32(x["OFFICE"]) == Model.Office);
+    var planner = office?["DUTY"].ToString() == "PLANNER";
+    var cycle = t[1].Rows.Cast<DataRow>().FirstOrDefault();
+    var phase = cycle?["PHASE"].ToString();
+    var edit = planner && phase == "OPEN";
+    var rows = t[3].Rows.Cast<DataRow>().ToList();
+    var requiredDays = rows.Sum(x => Convert.ToInt64(x["PERSON_DAYS"]));
+    var capacity = cycle == null ? 0L : Convert.ToInt64(cycle["CAPACITY"]);
+    string DateText(object d) => d is DateTime dt ? dt.ToString("dd MMM yyyy") : "–";
+    void Keys(object target = null)
+    {
+        <input type="hidden" name="Office" value="@Model.Office" />
+        <input type="hidden" name="Year" value="@Model.Year" />
+        <input type="hidden" name="Revision" value="@(cycle?["REVISION"] ?? 0)" />
+        <input type="hidden" name="Target" value="@target" />
+    }
+    void Note()
+    {
+        <input class="form-control form-control-sm" name="Note" maxlength="1000" placeholder="Decision or reason" aria-label="Decision or reason" />
+    }
+    void RuleFields(DataRow r)
+    {
+        <div class="row g-2 mb-2">
+        @foreach (var f in new[] {("EntityType","ENTITY_TYPE","Type"), ("Risk","RISK_ID","Risk"),
+            ("Size","SIZE_ID","Size"), ("Entity","ENTITY_ID","Entity (optional)"),
+            ("Gap","YEARS_GAP","Years (1–3)"), ("Days","AUDIT_DAYS","Audit days"), ("Staff","STAFF","Team size")})
+        {
+            <label class="col">@f.Item3
+            <input class="form-control form-control-sm" type="number" name="@f.Item1" min="@(f.Item1=="Risk" || f.Item1=="Size" ? 0 : 1)"
+                value="@(r?[f.Item2])" required="@(f.Item1!="Entity")" />
+            </label>
+        }
+        </div>
+    }
+}
+<main class="container-fluid py-3">
+<h2>Annual audit planning</h2>
+@if (TempData["ApOk"] is string ok) { <div class="alert alert-success">@ok</div> }
+@if (TempData["ApError"] is string err) { <div class="alert alert-danger">@err</div> }
+<form method="get" asp-action="Index" class="d-flex gap-3 align-items-end mb-3">
+    <label>Audit office
+    <select class="form-select" name="office" required>
+        <option value="">Select office</option>
+        @foreach (var o in offices)
+        {
+            <option selected="@(o==office)" value="@o["OFFICE"]">@o["OFFICE"] · @o["DUTY"]</option>
+        }
+    </select></label>
+    <label>Plan year <input class="form-control" type="number" name="year" min="2000" max="2199" value="@Model.Year" /></label>
+    <button class="btn btn-primary">Open assessment</button>
+</form>
+@if (office != null && cycle == null)
+{
+    <p>No plan has been opened for this year.</p>
+    @if (planner)
+    {
+        <form asp-action="Index" method="post" class="card p-3">
+            @{ Keys(); }
+            <label>History cutoff <input type="date" name="Cutoff" required /></label>
+            <label>Frequency basis <select name="Basis" required>
+                <option value="">Select approved policy</option>
+                <option value="YEAR">Calendar audit years</option><option value="MONTH">Rolling months from audit end</option>
+            </select></label>
+            <label>Net available person-days <input type="number" min="0" name="Capacity" required /></label>
+            <button class="btn btn-primary" name="Decision" value="CREATE">Open planning year</button>
+        </form>
+    }
+}
+@if (cycle != null)
+{
+    <p><strong>@phase · Revision @cycle["REVISION"]</strong> · History through @DateText(cycle["CUTOFF"]) · @cycle["BASIS"] basis</p>
+    <div class="row g-2 mb-3">
+    @foreach (var m in new[] {("Auditable entities", (long)rows.Count), ("Selected audits", rows.Sum(x=>Convert.ToInt64(x["FINAL_PICK"]))),
+        ("Unresolved",rows.Sum(x=>Convert.ToInt64(x["BLOCKED"]))), ("Required days",requiredDays),
+        ("Available days",capacity), ("Shortfall",Math.Max(0L,requiredDays-capacity))})
+    {
+        <div class="col-md-2"><div class="card p-3">@m.Item1<strong class="fs-4">@m.Item2</strong></div></div>
+    }
+    </div>
+    @foreach (var group in rows.GroupBy(x=>x["COVERAGE_STATE"].ToString()))
+    {
+        <span class="badge bg-secondary me-1">@group.Key · @group.Count()</span>
+    }
+    <h4 class="mt-4">Audit criteria</h4>
+    @if (edit)
+    {
+        <details class="card p-3 mb-2"><summary>Draft uncovered groups by risk</summary>
+        <p>Creates one draft per new type and size for the chosen risk. Existing and declined groups are skipped.</p>
+        <form asp-action="Index" method="post">
+            @{ Keys(); }
+            <label>Risk ID <input type="number" name="Risk" required /></label>
+            <label>Years <input type="number" name="Gap" min="1" max="3" required /></label>
+            <label>Days <input type="number" name="Days" min="1" required /></label>
+            <label>Team size <input type="number" name="Staff" min="1" required /></label>
+            <button class="btn btn-primary" name="Decision" value="DRAFT_GROUPS">Prepare drafts</button>
+        </form></details>
+        <details class="card p-3 mb-2"><summary>Create a criterion</summary>
+        <p>Use the type, risk and size IDs shown below. Leave entity blank for a group.</p>
+        <form asp-action="Index" method="post">
+            @{ Keys(); RuleFields(null); }
+            <button class="btn btn-primary" name="Decision" value="ADD">Save draft</button>
+        </form></details>
+    }
+    @foreach (DataRow rule in t[2].Rows)
+    {
+        var stage = rule["STAGE"].ToString();
+        <div class="border rounded p-2 mb-2">
+        <strong>#@rule["RULE_ID"] · @stage</strong> · Type @rule["ENTITY_TYPE"] · Risk @rule["RISK_ID"] · Size @rule["SIZE_ID"]
+        · Entity @(rule.IsNull("ENTITY_ID") ? "Group" : rule["ENTITY_ID"].ToString()) · Every @rule["YEARS_GAP"] year(s)
+        · @rule["AUDIT_DAYS"] days × @rule["STAFF"] officers · @rule["REMARKS"]
+        @if (edit && (stage=="DRAFT" || stage=="REFERRED"))
+        {
+            <form asp-action="Index" method="post">
+                @{ Keys(rule["RULE_ID"]); Note(); }
+                <button class="btn btn-primary btn-sm" name="Decision" value="SUBMIT_RULE">Submit current terms</button>
+                <button class="btn btn-outline-danger btn-sm" name="Decision" value="WITHDRAW">Withdraw</button>
+            </form>
+            <details><summary>Revise terms</summary>
+            <form asp-action="Index" method="post">
+                @{ Keys(rule["RULE_ID"]); RuleFields(rule); Note(); }
+                <button class="btn btn-outline-primary" name="Decision" value="REVISE">Save revised draft</button>
+            </form></details>
+        }
+        @if (!planner && phase=="OPEN" && stage=="APPROVED")
+        {
+            <form asp-action="Index" method="post">
+                @{ Keys(rule["RULE_ID"]); Note(); }
+                <button class="btn btn-outline-warning" name="Decision" value="REOPEN">Refer for amendment</button>
+            </form>
+        }
+        @if (!planner && phase=="OPEN" && stage=="SUBMITTED")
+        {
+            <form asp-action="Index" method="post">
+                @{ Keys(rule["RULE_ID"]); Note(); }
+                <button class="btn btn-success" name="Decision" value="APPROVE">Approve</button>
+                <button class="btn btn-warning" name="Decision" value="REFER">Refer back</button>
+                <button class="btn btn-danger" name="Decision" value="DECLINE">Decline and close</button>
+            </form>
+        }
+        </div>
+    }
+    <h4 class="mt-4">Entity coverage</h4>
+    <p>Unmatched rules, conflicts and unverified history block submission. Each change of selection needs a reason.</p>
+    <div class="table-responsive">
+    <table class="table table-sm table-striped">
+        <thead><tr><th>Entity</th><th>Type / risk / size</th><th>Rule</th><th>Last audit and team</th><th>Operations</th>
+        <th>Due</th><th>Assessment</th><th>System / proposed</th><th>Person-days</th><th>Exception</th></tr></thead>
+        <tbody>
+        @foreach (var row in rows)
+        {
+            var picked = Convert.ToInt32(row["FINAL_PICK"])==1;
+            var state = row["COVERAGE_STATE"].ToString();
+            var changed = !row.IsNull("OVERRIDE_BY");
+            <tr>
+            <td>@row["ENTITY_NAME"] (#@row["ENTITY_ID"])</td>
+            <td>@row["ENTITY_TYPE"] / @row["RISK_ID"] / @row["SIZE_ID"]</td><td>@row["RULE_ID"]</td>
+            <td>@DateText(row["AUDIT_START"]) to @DateText(row["AUDIT_END"])<br/>@row["TEAM_NAME"]</td>
+            <td>@DateText(row["OP_START"]) to @DateText(row["OP_END"])</td>
+            <td>@DateText(row["DUE_DATE"])</td>
+            <td class="@(Convert.ToInt32(row["BLOCKED"])==1?"text-danger":"")">@state</td>
+            <td>@(Convert.ToInt32(row["AUTO_PICK"])==1?"Yes":"No") / <strong>@(picked?"Yes":"No")</strong></td>
+            <td>@row["PERSON_DAYS"]</td><td>@row["REASON"]
+            @if (edit && (changed || state=="NO_RULE" || state=="DUE" || state=="OVERDUE" || state=="FIRST" || state=="NOT_DUE"))
+            {
+                <form asp-action="Index" method="post">
+                    @{ Keys(row["ENTITY_ID"]); Note(); }
+                    <button class="btn btn-outline-secondary btn-sm" name="Decision" value="@(changed?"RESET":state=="NO_RULE"?"EXCLUDE":"OVERRIDE")">@(changed?"Reset":state=="NO_RULE"?"Document exclusion":picked?"Exclude":"Include")</button>
+                </form>
+            }
+            </td></tr>
+        }
+        </tbody>
+    </table></div>
+    @if (edit)
+    {
+        <form asp-action="Index" method="post" class="d-flex gap-2 mb-3">
+            @{ Keys(); Note(); }
+            <input name="Capacity" type="number" min="0" required value="@capacity" aria-label="Net available person-days" />
+            <button class="btn btn-outline-primary" name="Decision" value="CAPACITY">Update capacity</button>
+        </form>
+        <form asp-action="Index" method="post">
+            @{ Keys(); }
+            <button class="btn btn-primary" name="Decision" value="SUBMIT_PLAN">Freeze and submit annual plan</button>
+        </form>
+    }
+    @if (!planner && phase=="SUBMITTED")
+    {
+        <form asp-action="Index" method="post">
+            @{ Keys(); Note(); }
+            <button class="btn btn-warning" name="Decision" value="RETURN">Return for revision</button>
+            <button class="btn btn-success" name="Decision" value="PUBLISH">Approve and publish in this module</button>
+        </form>
+    }
+    <details class="mt-4"><summary>Decision history</summary>
+    @foreach (DataRow item in t[4].Rows)
+    {
+        <div class="border-bottom py-2">Rev @item["REVISION"] · @item["STAMP"] · PP @item["ACTOR"] · @item["ACTION_CODE"] @item["OBJECT_ID"] · @item["NOTE"]</div>
+    }
+    </details>
+}
+</main>
